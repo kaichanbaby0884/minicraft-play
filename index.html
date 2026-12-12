@@ -1293,6 +1293,10 @@
       #touchUI .tb-jump { right: 16px; bottom: 128px; }
       #touchUI .tb-sneak { right: 104px; bottom: 128px; }
       #touchUI .tb-inv { right: 16px; bottom: 226px; }
+      /* 自動保存などの通知は、左下だとホットバーの裏に隠れるので、上の中央(チャットと一時停止ボタンの間)へ */
+      #msg { left: 50%; bottom: auto; top: 18px; transform: translateX(-50%); white-space: nowrap; font-size: 11px; padding: 6px 10px; pointer-events: none; }
+      /* FPS表示は、右上の一時停止ボタンに重ならないよう、その下へ(要素側のインライン指定より優先する) */
+      #fpsCounter { top: 64px !important; }
       /* 手(持ちアイテム)がボタンと被るので縮小 */
       .player-hand { transform: scale(0.75); transform-origin: bottom right; right: 20px; }
       /* デスクトップ向けの説明はスマホでは意味がないので隠す */
@@ -80333,6 +80337,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
 
     // FPS Counter
     const fpsDiv = document.createElement("div");
+    fpsDiv.id = "fpsCounter";
     fpsDiv.style.cssText = "position:fixed; right:10px; top:10px; color:#55ff55; font-weight:900; z-index:110; text-shadow:1px 1px 0 #000; font-family:monospace; font-size:14px; pointer-events:none; user-select:none;";
     document.body.appendChild(fpsDiv);
     let fpsTime = performance.now();
