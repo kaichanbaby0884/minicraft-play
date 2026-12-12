@@ -1544,7 +1544,7 @@
     #panel h1.mc-title::before { -webkit-text-fill-color: #000; }
     .titleLogoWrap { margin: 0 0 40px !important; }
     #browserEditionBadge { animation: mcSplash 0.9s ease-in-out infinite alternate; }
-    #logo3d { display: block; width: min(760px, 94vw); aspect-ratio: 49 / 11; height: auto; margin: 0 auto; }
+    #logo3d { display: block; width: min(780px, 94vw); aspect-ratio: 69 / 13; height: auto; margin: 0 auto; }
     @keyframes mcSplash { from { transform: rotate(-14deg) scale(1); } to { transform: rotate(-14deg) scale(1.08); } }
 
     /* ボタン(石の板) */
@@ -63257,15 +63257,16 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
        「MINICRAFT」を 7 段のドット文字にして、1 マス = 石のブロック 1 個で組み立てる(本家のタイトルと同じ考え方の自作)。
        小さな 3D の画面(別のキャンバス)で、ゆっくり揺らして見せる。ホームが見えている間だけ描き、ゲームを始めたら止める。
        WebGL が使えない環境では、これまでの文字(h1)のまま。 */
+    // 太字のドット文字(8段・線の太さ 2 マス)
     const _LOGO_FONT = {
-      M: ['10001', '11011', '10101', '10101', '10001', '10001', '10001'],
-      I: ['111', '010', '010', '010', '010', '010', '111'],
-      N: ['10001', '11001', '10101', '10011', '10001', '10001', '10001'],
-      C: ['01111', '10000', '10000', '10000', '10000', '10000', '01111'],
-      R: ['11110', '10001', '10001', '11110', '10100', '10010', '10001'],
-      A: ['01110', '10001', '10001', '11111', '10001', '10001', '10001'],
-      F: ['11111', '10000', '10000', '11110', '10000', '10000', '10000'],
-      T: ['11111', '00100', '00100', '00100', '00100', '00100', '00100'],
+      M: ['1100011', '1110111', '1111111', '1101011', '1100011', '1100011', '1100011', '1100011'],
+      I: ['111111', '111111', '001100', '001100', '001100', '001100', '111111', '111111'],
+      N: ['1100011', '1110011', '1111011', '1101111', '1100111', '1100011', '1100011', '1100011'],
+      C: ['0111111', '1111111', '1100000', '1100000', '1100000', '1100000', '1111111', '0111111'],
+      R: ['1111110', '1111111', '1100011', '1111111', '1111110', '1101100', '1100110', '1100011'],
+      A: ['0111110', '1111111', '1100011', '1100011', '1111111', '1111111', '1100011', '1100011'],
+      F: ['1111111', '1111111', '1100000', '1111110', '1111110', '1100000', '1100000', '1100000'],
+      T: ['1111111', '1111111', '0011100', '0011100', '0011100', '0011100', '0011100', '0011100'],
     };
     let _logo3d = null;
     function _initLogo3D() {
@@ -63289,7 +63290,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         let cx = 0;
         for (const ch of word) {
           const rows = _LOGO_FONT[ch];
-          for (let y = 0; y < 7; y++) for (let x = 0; x < rows[y].length; x++) if (rows[y][x] === '1') cells.push([cx + x, 6 - y]);
+          for (let y = 0; y < rows.length; y++) for (let x = 0; x < rows[y].length; x++) if (rows[y][x] === '1') cells.push([cx + x, rows.length - 1 - y]);
           cx += rows[0].length + 1;
         }
         const W = cx - 1;
@@ -63300,7 +63301,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         const geo = new THREE.BoxGeometry(1, 1, 1.6);
         const mesh = new THREE.InstancedMesh(geo, [sideMat, sideMat, faceMat, sideMat, faceMat, sideMat], cells.length);
         const m4 = new THREE.Matrix4();
-        cells.forEach(([x, y], i) => { m4.makeTranslation(x - (W - 1) / 2, y - 3, 0); mesh.setMatrixAt(i, m4); });
+        cells.forEach(([x, y], i) => { m4.makeTranslation(x - (W - 1) / 2, y - 3.5, 0); mesh.setMatrixAt(i, m4); });
         const g = new THREE.Group(); g.add(mesh); scene.add(g);
         cam.position.set(0, -4, 62); cam.lookAt(0, 0, 0);
         h1.style.display = 'none';
@@ -63322,10 +63323,11 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         L.cam.lookAt(0, 0, 0);
         L.cam.updateProjectionMatrix();
       }
-      const t = now / 1000;
-      L.g.rotation.y = Math.sin(t * 0.6) * 0.16;
-      L.g.rotation.x = -0.12 + Math.sin(t * 0.45) * 0.04;
+      // 動かさない(少し下から見上げる角度で固定)。大きさが変わった時と最初の1回だけ描く
+      if (L.drawnW === w && L.drawnH === h) return;
+      L.g.rotation.set(-0.12, 0, 0);
       L.r.render(L.scene, L.cam);
+      L.drawnW = w; L.drawnH = h;
     }
 
     const _titleBgCanvas = $("titleBg");
@@ -72022,6 +72024,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
 
       const tex = new THREE.CanvasTexture(canvas);
       tex.magFilter = THREE.NearestFilter;
+      tex.colorSpace = THREE.SRGBColorSpace; // 【修正】体の絵と同じ色の扱いに(以前は抜けていて、顔だけ白っぽく明るく浮いていた)
       return tex;
     }
 
@@ -72362,7 +72365,292 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
     function mobPartMatSpec(spec, seedStr, extra) { return mobPartMatCore(spec, seedStr, extra); }
     function mobPartMats6Spec(spec, seedStr) { return mobPartMats6Core(spec, seedStr); }
 
+    /* ===== 【モブの形 2026-12】友好モブを「本家と同じ比率の箱の組み合わせ」で作り直す =====
+       単位は 1 ブロック = 16(本家のモデルと同じ考え方の自作の寸法)。体の前は -Z。足もとが y=0。
+       b: 箱 [幅,高さ,奥行き] と at: 中心の位置 / l: 脚 [幅,長さ,奥行き] と at: 付け根(上端)の位置(歩くと付け根を支点に振れる)
+       m: 'B'=体の模様 'H'=頭の模様 'L'=脚の模様 / 数字=その色 / face: 前の面に顔を描く / head: 頭(向きを変えるときに使う)
+       rx/ry/rz: 傾き(ラジアン) */
+    const _W = 0xf4f4f0, _BK = 0x1c1c1c, _PK = 0xf4b0b8, _YL = 0xf0c030, _GY = 0x8a8a8a;
+    const MOB_MODELS = {
+      pig: [
+        { b: [10, 8, 16], at: [0, 10, 0], m: 'B' },
+        { b: [8, 8, 8], at: [0, 12, -11], m: 'H', face: 1, head: 1 },
+        { b: [4, 3, 1], at: [0, 10, -15.5], m: 0xe88a9a },
+        { l: [4, 6, 4], at: [-3, 6, -5], m: 'L' }, { l: [4, 6, 4], at: [3, 6, -5], m: 'L' }, { l: [4, 6, 4], at: [-3, 6, 5], m: 'L' }, { l: [4, 6, 4], at: [3, 6, 5], m: 'L' },
+      ],
+      sheep: [
+        { b: [12, 10, 16], at: [0, 16, 0], m: 'B' },
+        { b: [6, 6, 8], at: [0, 19, -10], m: 'H', face: 1, head: 1 },
+        { b: [8, 3, 6], at: [0, 22.5, -9.5], m: 'B' },
+        { l: [4, 11, 4], at: [-3, 11, -5], m: 'L' }, { l: [4, 11, 4], at: [3, 11, -5], m: 'L' }, { l: [4, 11, 4], at: [-3, 11, 5], m: 'L' }, { l: [4, 11, 4], at: [3, 11, 5], m: 'L' },
+      ],
+      cow: [
+        { b: [12, 10, 18], at: [0, 17, 0], m: 'B' },
+        { b: [8, 8, 6], at: [0, 20, -12], m: 'H', face: 1, head: 1 },
+        { b: [1, 3, 1], at: [-4.5, 25, -12], m: 0xd8d0b8 }, { b: [1, 3, 1], at: [4.5, 25, -12], m: 0xd8d0b8 },
+        { b: [4, 1, 6], at: [0, 11.5, 4], m: _PK },
+        { l: [4, 12, 4], at: [-4, 12, -7], m: 'L' }, { l: [4, 12, 4], at: [4, 12, -7], m: 'L' }, { l: [4, 12, 4], at: [-4, 12, 7], m: 'L' }, { l: [4, 12, 4], at: [4, 12, 7], m: 'L' },
+      ],
+      chicken: [
+        { b: [6, 6, 8], at: [0, 8, 0], m: 'B' },
+        { b: [4, 6, 3], at: [0, 12, -5], m: 'H', face: 1, head: 1 },
+        { b: [4, 2, 2], at: [0, 11, -7.5], m: _YL }, { b: [2, 2, 1], at: [0, 9, -7], m: 0xd02020 },
+        { b: [1, 4, 6], at: [-3.5, 9, 0], m: 'B' }, { b: [1, 4, 6], at: [3.5, 9, 0], m: 'B' },
+        { l: [1, 5, 1], at: [-1.5, 5, 0], m: _YL }, { l: [1, 5, 1], at: [1.5, 5, 0], m: _YL },
+      ],
+      villager: [
+        { b: [8, 12, 6], at: [0, 18, 0], m: 'B' },
+        { b: [8, 6, 6.4], at: [0, 9, 0], m: 'B' },
+        { b: [8, 10, 8], at: [0, 29, 0], m: 'H', face: 1, head: 1 },
+        { b: [2, 4, 2], at: [0, 27, -5], m: 0xb4865e },
+        { b: [8, 4, 4], at: [0, 20, -4.5], m: 'B', rx: -0.5 },
+        { l: [4, 6, 4], at: [-2, 6, 0], m: 'L' }, { l: [4, 6, 4], at: [2, 6, 0], m: 'L' },
+      ],
+      rabbit: [
+        { b: [6, 5, 9], at: [0, 5.5, 0.5], m: 'B' },
+        { b: [5, 4, 5], at: [0, 9, -5], m: 'H', face: 1, head: 1 },
+        { b: [1, 5, 2], at: [-1.5, 13.5, -4.5], m: 'H' }, { b: [1, 5, 2], at: [1.5, 13.5, -4.5], m: 'H' },
+        { b: [2, 2, 2], at: [0, 6.5, 5.5], m: _W },
+        { l: [2, 3, 5], at: [-2.5, 3, 2.5], m: 'L' }, { l: [2, 3, 5], at: [2.5, 3, 2.5], m: 'L' }, { l: [2, 3, 2], at: [-1.5, 3, -3], m: 'L' }, { l: [2, 3, 2], at: [1.5, 3, -3], m: 'L' },
+      ],
+      fox: [
+        { b: [6, 6, 11], at: [0, 8, 0], m: 'B' },
+        { b: [8, 6, 6], at: [0, 10, -7.5], m: 'H', face: 1, head: 1 },
+        { b: [4, 2, 3], at: [0, 8, -11.5], m: _W },
+        { b: [2, 3, 1], at: [-2.5, 14.5, -7.5], m: 0x3a2a20 }, { b: [2, 3, 1], at: [2.5, 14.5, -7.5], m: 0x3a2a20 },
+        { b: [4, 4, 9], at: [0, 8, 9], m: 'B', rx: 0.35 }, { b: [4, 4, 2], at: [0, 6.5, 13.5], m: _W, rx: 0.35 },
+        { l: [2, 5, 2], at: [-2, 5, -3.5], m: 'L' }, { l: [2, 5, 2], at: [2, 5, -3.5], m: 'L' }, { l: [2, 5, 2], at: [-2, 5, 3.5], m: 'L' }, { l: [2, 5, 2], at: [2, 5, 3.5], m: 'L' },
+      ],
+      wolf: [
+        { b: [6, 6, 10], at: [0, 11, 0], m: 'B' }, { b: [8, 7, 6], at: [0, 11.5, -3], m: 'B' },
+        { b: [6, 6, 4], at: [0, 12, -8], m: 'H', face: 1, head: 1 },
+        { b: [3, 3, 4], at: [0, 10.5, -11.5], m: 'H' },
+        { b: [2, 2, 1], at: [-2, 16, -8], m: 'H' }, { b: [2, 2, 1], at: [2, 16, -8], m: 'H' },
+        { b: [2, 8, 2], at: [0, 10, 8], m: 'B', rx: 0.8 },
+        { l: [2, 8, 2], at: [-1.5, 8, -3.5], m: 'L' }, { l: [2, 8, 2], at: [1.5, 8, -3.5], m: 'L' }, { l: [2, 8, 2], at: [-1.5, 8, 4], m: 'L' }, { l: [2, 8, 2], at: [1.5, 8, 4], m: 'L' },
+      ],
+      cat: [
+        { b: [4, 5, 12], at: [0, 7, 0.5], m: 'B' },
+        { b: [5, 4, 5], at: [0, 9, -7.5], m: 'H', face: 1, head: 1 },
+        { b: [1, 2, 2], at: [-1.5, 12, -7], m: 'H' }, { b: [1, 2, 2], at: [1.5, 12, -7], m: 'H' },
+        { b: [1, 1, 8], at: [0, 8, 10], m: 'B', rx: -0.5 },
+        { l: [2, 5, 2], at: [-1, 5, -4], m: 'L' }, { l: [2, 5, 2], at: [1, 5, -4], m: 'L' }, { l: [2, 5, 2], at: [-1, 5, 5], m: 'L' }, { l: [2, 5, 2], at: [1, 5, 5], m: 'L' },
+      ],
+      turtle: [
+        { b: [14, 4, 16], at: [0, 5, 0], m: 'B' },
+        { b: [10, 2, 14], at: [0, 2.5, 0], m: 'L' },
+        { b: [6, 5, 6], at: [0, 4, -10], m: 'H', face: 1, head: 1 },
+        { l: [4, 2, 6], at: [-7, 2, -6], m: 'L' }, { l: [4, 2, 6], at: [7, 2, -6], m: 'L' }, { l: [4, 2, 4], at: [-6, 2, 6], m: 'L' }, { l: [4, 2, 4], at: [6, 2, 6], m: 'L' },
+      ],
+      horse: [
+        { b: [10, 10, 22], at: [0, 18, 0], m: 'B' },
+        { b: [4, 12, 7], at: [0, 25, -10], m: 'B', rx: -0.5 },
+        { b: [2, 13, 3], at: [0, 27, -7.5], m: 0x2a1a08, rx: -0.5 },
+        { b: [5, 5, 11], at: [0, 31, -17], m: 'H', face: 1, head: 1, rx: 0.35 },
+        { b: [2, 3, 1], at: [-1.5, 35, -14], m: 'H' }, { b: [2, 3, 1], at: [1.5, 35, -14], m: 'H' },
+        { b: [3, 11, 3], at: [0, 17, 12], m: 0x2a1a08, rx: 0.35 },
+        { l: [4, 13, 4], at: [-3, 13, -8], m: 'L' }, { l: [4, 13, 4], at: [3, 13, -8], m: 'L' }, { l: [4, 13, 4], at: [-3, 13, 8], m: 'L' }, { l: [4, 13, 4], at: [3, 13, 8], m: 'L' },
+      ],
+      donkey: [
+        { b: [10, 9, 18], at: [0, 15.5, 0], m: 'B' },
+        { b: [4, 10, 6], at: [0, 21.5, -8], m: 'B', rx: -0.45 },
+        { b: [5, 5, 9], at: [0, 26, -13], m: 'H', face: 1, head: 1, rx: 0.35 },
+        { b: [2, 6, 1], at: [-1.5, 31, -10], m: 'H', rz: 0.2 }, { b: [2, 6, 1], at: [1.5, 31, -10], m: 'H', rz: -0.2 },
+        { b: [2, 9, 2], at: [0, 14, 10], m: 'B', rx: 0.35 },
+        { l: [3, 11, 3], at: [-3, 11, -6.5], m: 'L' }, { l: [3, 11, 3], at: [3, 11, -6.5], m: 'L' }, { l: [3, 11, 3], at: [-3, 11, 6.5], m: 'L' }, { l: [3, 11, 3], at: [3, 11, 6.5], m: 'L' },
+      ],
+      llama: [
+        { b: [12, 10, 18], at: [0, 19, 0], m: 'B' },
+        { b: [7, 15, 6], at: [0, 28, -8], m: 'B' },
+        { b: [6, 6, 9], at: [0, 36, -10.5], m: 'H', face: 1, head: 1 },
+        { b: [2, 3, 2], at: [-2, 40.5, -8], m: 'H' }, { b: [2, 3, 2], at: [2, 40.5, -8], m: 'H' },
+        { l: [4, 14, 4], at: [-3.5, 14, -6], m: 'L' }, { l: [4, 14, 4], at: [3.5, 14, -6], m: 'L' }, { l: [4, 14, 4], at: [-3.5, 14, 6], m: 'L' }, { l: [4, 14, 4], at: [3.5, 14, 6], m: 'L' },
+      ],
+      goat: [
+        { b: [8, 9, 14], at: [0, 13.5, 0], m: 'B' },
+        { b: [5, 7, 8], at: [0, 18, -9], m: 'H', face: 1, head: 1, rx: 0.35 },
+        { b: [1, 6, 1], at: [-1.8, 23, -7], m: 0x9a9690, rx: -0.4 }, { b: [1, 6, 1], at: [1.8, 23, -7], m: 0x9a9690, rx: -0.4 },
+        { b: [1, 3, 1], at: [0, 14, -11.5], m: 'H' },
+        { l: [3, 9, 3], at: [-2.5, 9, -5], m: 'L' }, { l: [3, 9, 3], at: [2.5, 9, -5], m: 'L' }, { l: [3, 9, 3], at: [-2.5, 9, 5], m: 'L' }, { l: [3, 9, 3], at: [2.5, 9, 5], m: 'L' },
+      ],
+      camel: [
+        { b: [14, 12, 24], at: [0, 24, 0], m: 'B' },
+        { b: [8, 6, 9], at: [0, 33, 1], m: 'B' },
+        { b: [6, 14, 6], at: [0, 31, -12], m: 'B', rx: -0.25 },
+        { b: [6, 6, 11], at: [0, 38, -17], m: 'H', face: 1, head: 1 },
+        { b: [2, 3, 1], at: [-2, 42, -13], m: 'H' }, { b: [2, 3, 1], at: [2, 42, -13], m: 'H' },
+        { l: [4, 18, 4], at: [-4.5, 18, -9], m: 'L' }, { l: [4, 18, 4], at: [4.5, 18, -9], m: 'L' }, { l: [4, 18, 4], at: [-4.5, 18, 9], m: 'L' }, { l: [4, 18, 4], at: [4.5, 18, 9], m: 'L' },
+      ],
+      polar_bear: [
+        { b: [14, 14, 22], at: [0, 17, 0], m: 'B' },
+        { b: [10, 10, 7], at: [0, 20, -14], m: 'H', face: 1, head: 1 },
+        { b: [5, 4, 4], at: [0, 17, -19.5], m: 'H' },
+        { b: [2, 2, 1], at: [-3.5, 26, -14], m: 'H' }, { b: [2, 2, 1], at: [3.5, 26, -14], m: 'H' },
+        { l: [6, 10, 6], at: [-4.5, 10, -7], m: 'L' }, { l: [6, 10, 6], at: [4.5, 10, -7], m: 'L' }, { l: [6, 10, 6], at: [-4.5, 10, 7], m: 'L' }, { l: [6, 10, 6], at: [4.5, 10, 7], m: 'L' },
+      ],
+      frog: [
+        { b: [7, 4, 9], at: [0, 4, 0], m: 'B', face: 1, head: 1 },
+        { b: [7, 2, 7], at: [0, 7, -1], m: 'B' },
+        { b: [2, 2, 2], at: [-2.5, 9, -3], m: 'H' }, { b: [2, 2, 2], at: [2.5, 9, -3], m: 'H' },
+        { l: [3, 2, 5], at: [-4.5, 2, 2.5], m: 'L' }, { l: [3, 2, 5], at: [4.5, 2, 2.5], m: 'L' }, { l: [2, 2, 2], at: [-3, 2, -3.5], m: 'L' }, { l: [2, 2, 2], at: [3, 2, -3.5], m: 'L' },
+      ],
+      iron_golem: [
+        { b: [18, 12, 11], at: [0, 31, 0], m: 'B' },
+        { b: [9, 5, 6], at: [0, 23.5, 0], m: 'B' },
+        { b: [8, 10, 8], at: [0, 42, -2], m: 'H', face: 1, head: 1 },
+        { b: [2, 4, 2], at: [0, 39, -7], m: 'H' },
+        { b: [4, 30, 6], at: [-11, 22, 0], m: 'L' }, { b: [4, 30, 6], at: [11, 22, 0], m: 'L' },
+        { b: [1, 6, 1], at: [-5, 32, -5.6], m: 0x4a8a2a }, { b: [1, 4, 1], at: [6, 28, -5.6], m: 0x4a8a2a },
+        { l: [6, 21, 5], at: [-4, 21, 0], m: 'L' }, { l: [6, 21, 5], at: [4, 21, 0], m: 'L' },
+      ],
+      snow_golem: [
+        { b: [12, 12, 12], at: [0, 6, 0], m: 'B' },
+        { b: [10, 10, 10], at: [0, 17, 0], m: 'B' },
+        { b: [9, 9, 9], at: [0, 26.5, 0], m: 'H', face: 1, head: 1 },
+        { b: [1, 1, 12], at: [-8, 20, 0], m: 0x6a4a28, ry: 1.2, rz: 0.4 }, { b: [1, 1, 12], at: [8, 20, 0], m: 0x6a4a28, ry: -1.2, rz: -0.4 },
+      ],
+      bat: [
+        { b: [6, 6, 6], at: [0, 8, 0], m: 'B' },
+        { b: [5, 5, 5], at: [0, 13, -1], m: 'H', face: 1, head: 1 },
+        { b: [1, 2, 1], at: [-1.5, 16.5, -1], m: 'H' }, { b: [1, 2, 1], at: [1.5, 16.5, -1], m: 'H' },
+        { b: [10, 7, 1], at: [-8, 9, 0], m: 'L' }, { b: [10, 7, 1], at: [8, 9, 0], m: 'L' },
+      ],
+      squid: [
+        { b: [12, 16, 12], at: [0, 16, 0], m: 'B', face: 1, head: 1 },
+        ...[0, 1, 2, 3, 4, 5, 6, 7].map(i => { const a = i / 8 * Math.PI * 2; return { l: [2, 14, 2], at: [Math.cos(a) * 4.5, 8, Math.sin(a) * 4.5], m: 'L' }; }),
+      ],
+      dolphin: [
+        { b: [8, 7, 13], at: [0, 5, 0], m: 'B' },
+        { b: [7, 6, 7], at: [0, 5, -9.5], m: 'H', face: 1, head: 1 },
+        { b: [4, 2, 4], at: [0, 3.5, -15], m: 'H' },
+        { b: [1, 4, 5], at: [0, 10, 0], m: 'B', rx: 0.4 },
+        { b: [6, 1, 4], at: [-5.5, 2.5, -3], m: 'B', rz: 0.4 }, { b: [6, 1, 4], at: [5.5, 2.5, -3], m: 'B', rz: -0.4 },
+        { b: [4, 3, 8], at: [0, 6, 10], m: 'B' },
+        { l: [10, 1, 4], at: [0, 6.5, 15.5], m: 'L' },
+      ],
+      cod: [
+        { b: [3, 4, 7], at: [0, 3, 0], m: 'B' },
+        { b: [3, 4, 3], at: [0, 3, -5], m: 'H', face: 1, head: 1 },
+        { b: [1, 2, 5], at: [0, 6, 0], m: 'L' },
+        { l: [1, 4, 4], at: [0, 5, 5.5], m: 'L' },
+      ],
+      salmon: [
+        { b: [3, 5, 9], at: [0, 3.5, 0], m: 'B' },
+        { b: [3, 4, 3], at: [0, 3.5, -6], m: 'H', face: 1, head: 1 },
+        { b: [1, 2, 4], at: [0, 7, 0], m: 'L' },
+        { l: [1, 5, 4], at: [0, 6, 6.5], m: 'L' },
+      ],
+      tropical_fish: [
+        { b: [2, 5, 6], at: [0, 4, 0], m: 'B', face: 1, head: 1 },
+        { b: [1, 3, 4], at: [0, 8, 0.5], m: _W },
+        { b: [2, 5, 1], at: [0, 4, -1], m: _W },
+        { l: [1, 5, 4], at: [0, 6.5, 5], m: 'L' },
+      ],
+      pufferfish: [
+        { b: [8, 8, 8], at: [0, 5, 0], m: 'B', face: 1, head: 1 },
+        { b: [1, 2, 3], at: [-4.5, 5, -1], m: 'L' }, { b: [1, 2, 3], at: [4.5, 5, -1], m: 'L' },
+        { b: [1, 1, 1], at: [0, 9.5, 0], m: _W }, { b: [1, 1, 1], at: [-4.5, 8, 2], m: _W }, { b: [1, 1, 1], at: [4.5, 8, 2], m: _W }, { b: [1, 1, 1], at: [0, 1, 2], m: _W },
+        { l: [4, 3, 1], at: [0, 6.5, 4.5], m: 'L' },
+      ],
+      bee: [
+        { b: [7, 7, 10], at: [0, 8, 0], m: 'B', face: 1, head: 1 },
+        { b: [1, 1, 2], at: [0, 7, 6], m: _BK },
+        { b: [1, 3, 1], at: [-1.5, 13, -5], m: _BK, rx: -0.4 }, { b: [1, 3, 1], at: [1.5, 13, -5], m: _BK, rx: -0.4 },
+        { b: [7, 1, 5], at: [-4, 12, -1], m: 0xdcecf4, rz: 0.25 }, { b: [7, 1, 5], at: [4, 12, -1], m: 0xdcecf4, rz: -0.25 },
+        { l: [1, 3, 1], at: [-2, 4.5, -2], m: _BK }, { l: [1, 3, 1], at: [2, 4.5, -2], m: _BK }, { l: [1, 3, 1], at: [-2, 4.5, 1], m: _BK }, { l: [1, 3, 1], at: [2, 4.5, 1], m: _BK },
+      ],
+      parrot: [
+        { b: [4, 7, 3], at: [0, 8, 0], m: 'B', rx: -0.25 },
+        { b: [3, 4, 3], at: [0, 13.5, -1], m: 'H', face: 1, head: 1 },
+        { b: [1, 2, 1], at: [0, 13, -3], m: _YL },
+        { b: [3, 6, 1], at: [0, 3.5, 2.5], m: 0x2a60d0, rx: 0.5 },
+        { b: [1, 6, 3], at: [-2.5, 8, 0], m: 0x2a60d0 }, { b: [1, 6, 3], at: [2.5, 8, 0], m: 0x2a60d0 },
+        { l: [1, 3, 1], at: [-1, 4, 0], m: _GY }, { l: [1, 3, 1], at: [1, 4, 0], m: _GY },
+      ],
+    };
+    MOB_MODELS.mooshroom = [...MOB_MODELS.cow, { b: [3, 4, 3], at: [0, 24, 2], m: 0xd02020 }, { b: [3, 4, 3], at: [3, 24, -5], m: 0xd02020 }, { b: [3, 4, 3], at: [-2, 26, -11], m: 0xd02020 }];
+    MOB_MODELS.ocelot = MOB_MODELS.cat;
+    MOB_MODELS.mule = MOB_MODELS.donkey;
+    MOB_MODELS.glow_squid = MOB_MODELS.squid;
+
+    // 顔の絵が用意されていないモブ用の顔(目・鼻・口)。以前はこれらのモブの顔が無地で、顔が無いように見えていた
+    const _FACE_ART = new Set(['pig', 'sheep', 'cow', 'chicken', 'villager', 'rabbit', 'fox', 'wolf', 'cat', 'turtle', 'horse']);
+    const _genericFaceCache = new Map();
+    function _genericMobFace(type, baseHex) {
+      if (_genericFaceCache.has(type)) return _genericFaceCache.get(type);
+      const c = document.createElement('canvas'); c.width = c.height = 16;
+      const g = c.getContext('2d');
+      const hex = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0');
+      const sh = (n, f) => _mobShadeHex(n, f);
+      g.fillStyle = hex(baseHex); g.fillRect(0, 0, 16, 16);
+      const px = (x, y, w, h2, col) => { g.fillStyle = col; g.fillRect(x, y, w, h2); };
+      const eyes = (y, white, pupil, gap) => { const l = 8 - gap - 2, r = 8 + gap; px(l, y, 2, 2, white); px(r, y, 2, 2, white); px(l + (white === pupil ? 0 : 1), y, 1, 2, pupil); px(r, y, 1, 2, pupil); };
+      if (type === 'snow_golem') {
+        px(4, 5, 2, 2, '#2a1606'); px(10, 5, 2, 2, '#2a1606'); px(5, 10, 6, 1, '#2a1606'); px(4, 9, 1, 1, '#2a1606'); px(11, 9, 1, 1, '#2a1606'); px(7, 7, 2, 1, '#ffb040');
+      } else if (type === 'iron_golem') {
+        px(3, 4, 10, 1, hex(sh(baseHex, -0.35))); eyes(6, '#5a1010', '#2a0808', 2); px(7, 8, 2, 4, hex(sh(baseHex, -0.2)));
+      } else if (type === 'bee') {
+        px(3, 4, 4, 5, '#1c1c1c'); px(9, 4, 4, 5, '#1c1c1c'); px(4, 5, 1, 1, '#ffffff'); px(10, 5, 1, 1, '#ffffff'); px(5, 11, 6, 1, '#3a2a10');
+      } else if (['cod', 'salmon', 'tropical_fish', 'pufferfish', 'dolphin', 'squid', 'glow_squid'].includes(type)) {
+        eyes(6, '#ffffff', '#101010', 3); px(6, 11, 4, 1, hex(sh(baseHex, -0.4)));
+        if (type === 'glow_squid') { px(2, 3, 1, 1, '#8affe8'); px(13, 4, 1, 1, '#8affe8'); }
+      } else if (type === 'frog') {
+        px(4, 11, 8, 1, hex(sh(baseHex, -0.4))); px(3, 10, 1, 1, hex(sh(baseHex, -0.4))); px(12, 10, 1, 1, hex(sh(baseHex, -0.4)));
+      } else if (type === 'bat') {
+        eyes(6, '#1c1c1c', '#1c1c1c', 2); px(6, 10, 1, 1, '#f0f0f0'); px(9, 10, 1, 1, '#f0f0f0');
+      } else if (type === 'parrot') {
+        eyes(5, '#ffffff', '#101010', 3);
+      } else {
+        // 動物(ほ乳類): 目・鼻先・鼻の穴
+        eyes(5, '#ffffff', '#101010', 2);
+        px(4, 9, 8, 5, hex(sh(baseHex, 0.12))); px(5, 10, 2, 1, hex(sh(baseHex, -0.45))); px(9, 10, 2, 1, hex(sh(baseHex, -0.45))); px(6, 12, 4, 1, hex(sh(baseHex, -0.3)));
+      }
+      const t = new THREE.CanvasTexture(c);
+      t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.colorSpace = THREE.SRGBColorSpace;
+      _genericFaceCache.set(type, t);
+      return t;
+    }
+    function buildMobModel(type, profession) {
+      const parts = MOB_MODELS[type];
+      const def = MOB_TYPES[type] || {};
+      const spec = MOB_SKIN_SPECS[type] || {};
+      const group = new THREE.Group();
+      group.userData.legs = [];
+      const PX = 1 / 16;
+      let bodyMat;
+      if (type === 'villager' && profession && VILLAGER_PROFESSIONS[profession]) {
+        const rc = VILLAGER_PROFESSIONS[profession].robeColor;
+        bodyMat = mobPartMats6Spec(['cloth', rc, _mobShadeHex(rc, -0.35)], 'villager:robe:' + profession);
+      } else bodyMat = spec.body ? mobPartMats6(type, 'body') : mobSkinMat(def.color || 0xaaaaaa);
+      const headMat = spec.skin ? mobPartMat(type, 'skin') : mobSkinMat(def.headColor || def.color || 0xaaaaaa);
+      const legMat = spec.legs ? mobPartMat(type, 'legs') : mobSkinMat(def.legColor || def.color || 0xaaaaaa);
+      const faceMat = new THREE.MeshLambertMaterial({ map: _FACE_ART.has(type) ? createMobFaceTexture(type) : _genericMobFace(type, def.headColor || def.color || 0xaaaaaa) });
+      const matOf = (m) => m === 'B' ? bodyMat : m === 'H' ? headMat : m === 'L' ? legMat : mobSkinMat(m);
+      for (const p of parts) {
+        const isLeg = !!p.l, s = p.l || p.b;
+        const g = new THREE.BoxGeometry(s[0] * PX, s[1] * PX, s[2] * PX);
+        let mat = matOf(p.m);
+        if (p.face) { const base = Array.isArray(mat) ? mat : [mat, mat, mat, mat, mat, mat]; mat = base.slice(); mat[5] = faceMat; }
+        const mesh = new THREE.Mesh(g, mat);
+        if (isLeg) {
+          g.translate(0, -s[1] * PX / 2, 0);    // 原点を付け根に
+          mesh.position.set(p.at[0] * PX, p.at[1] * PX, p.at[2] * PX);
+          group.userData.legs.push(mesh);
+        } else {
+          mesh.position.set(p.at[0] * PX, p.at[1] * PX, p.at[2] * PX);
+        }
+        if (p.rx) mesh.rotation.x = p.rx;
+        if (p.ry) mesh.rotation.y = p.ry;
+        if (p.rz) mesh.rotation.z = p.rz;
+        if (p.head) group.userData.head = mesh;
+        mesh.castShadow = true;
+        group.add(mesh);
+      }
+      return group;
+    }
+
     function createMobMesh(type, profession) {
+      if (MOB_MODELS[type]) return buildMobModel(type, profession); // 新しい形(箱の組み合わせ)
       const def = MOB_TYPES[type];
       const group = new THREE.Group();
 
@@ -74056,13 +74344,154 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
       const side = new THREE.MeshPhongMaterial({ color: 0xffffff, map: _mobPartTex(_hsSide, type + ':head:side'), flatShading: true });
       const top = new THREE.MeshPhongMaterial({ color: 0xffffff, map: _mobPartTex(_hsSide, type + ':head:top'), flatShading: true });
       const bottom = new THREE.MeshPhongMaterial({ color: 0xffffff, map: _mobPartTex(_botSpec, type + ':head:bottom'), flatShading: true });
-      const face = new THREE.MeshPhongMaterial({ map: createEnemyFaceTexture(type), flatShading: true });
+      const face = new THREE.MeshLambertMaterial({ map: createEnemyFaceTexture(type) }); // 【修正】体と同じ光り方(以前は顔だけ Phong でつやが出て明るさがずれていた)
       const mat = [side, side, top, bottom, face, side];
       enemyMatCache.set(type, mat);
       return mat;
     }
 
+    /* ===== 【モブの形 2026-12】敵モブのうち、形が崩れていたものを箱の組み合わせで作り直す =====
+       人型(ゾンビ・スケルトン・村人系・ピグリン系・ウィッチなど)は、すでに本家の比率なので、そのまま(顔の明るさだけ修正)。
+       単位は 1 ブロック = 16、体の前は -Z、足もとが y=0。
+       b: 箱 / l: 付け根を支点に振れる部品(脚・腕) / w: 内側の端を支点に羽ばたく羽(+x 側なら外へ伸びる)
+       m: 'HEAD'=顔付きの頭(敵の顔の絵) / 'S:名前'=そのモブの模様 / 数字=色 / k: 動きで使う名前(rightLeg・legs など) */
+    const ENEMY_MODELS = {
+      hoglin: [
+        { b: [16, 14, 19], at: [0, 17, 1], m: 'S:hide', k: 'body' },
+        { b: [2, 7, 15], at: [0, 27, 0], m: 0x3a2214 },
+        { b: [12, 10, 13], at: [0, 16, -14], m: 'HEAD', rx: 0.45, k: 'head' },
+        { b: [2, 6, 2], at: [-6.5, 14, -20], m: 0xe8e0c8, rx: -0.3 }, { b: [2, 6, 2], at: [6.5, 14, -20], m: 0xe8e0c8, rx: -0.3 },
+        { b: [6, 1, 4], at: [-8, 21, -11], m: 'S:hide' }, { b: [6, 1, 4], at: [8, 21, -11], m: 'S:hide' },
+        { l: [6, 10, 6], at: [-4.5, 10, -6], m: 'S:legs', k: 'legs' }, { l: [6, 10, 6], at: [4.5, 10, -6], m: 'S:legs', k: 'legs' },
+        { l: [6, 10, 6], at: [-4.5, 10, 7], m: 'S:legs', k: 'legs' }, { l: [6, 10, 6], at: [4.5, 10, 7], m: 'S:legs', k: 'legs' },
+      ],
+      strider: [
+        { b: [16, 14, 16], at: [0, 21, 0], m: 'HEAD', k: 'body' },
+        ...[[-6, -6], [0, -5], [6, -6], [-7, 2], [7, 2], [-3, 5], [3, 5]].map(([x, z]) => ({ b: [1, 7, 1], at: [x, 31.5, z], m: 0xe8d8b0 })),
+        { l: [4, 14, 4], at: [4, 14, 0], m: 'S:legs', k: 'rightLeg' }, { l: [4, 14, 4], at: [-4, 14, 0], m: 'S:legs', k: 'leftLeg' },
+      ],
+      ravager: [
+        { b: [14, 15, 22], at: [0, 25, 2], m: 'S:hide', k: 'body' },
+        { b: [10, 12, 12], at: [0, 27, -15], m: 'HEAD', k: 'head' },
+        { b: [8, 4, 6], at: [0, 20, -19], m: 'S:head' },
+        { b: [2, 7, 2], at: [-6, 34, -13], m: 0xd8ccb0, rx: -0.6 }, { b: [2, 7, 2], at: [6, 34, -13], m: 0xd8ccb0, rx: -0.6 },
+        { l: [8, 17, 8], at: [-5, 17, -6], m: 'S:legs', k: 'legs' }, { l: [8, 17, 8], at: [5, 17, -6], m: 'S:legs', k: 'legs' },
+        { l: [8, 17, 8], at: [-5, 17, 9], m: 'S:legs', k: 'legs' }, { l: [8, 17, 8], at: [5, 17, 9], m: 'S:legs', k: 'legs' },
+      ],
+      wither: [
+        { b: [3, 12, 3], at: [0, 24, 1], m: 'S:bone', k: 'body' },
+        { b: [11, 2, 3], at: [0, 21, 0], m: 'S:ribs' }, { b: [11, 2, 3], at: [0, 24.5, 0], m: 'S:ribs' }, { b: [11, 2, 3], at: [0, 28, 0], m: 'S:ribs' },
+        { b: [22, 3, 3], at: [0, 32, 0], m: 'S:bone' },
+        { b: [8, 8, 8], at: [0, 37.5, 0], m: 'HEAD', k: 'head' },
+        { b: [6, 6, 6], at: [-10, 36.5, 0], m: 'HEAD' }, { b: [6, 6, 6], at: [10, 36.5, 0], m: 'HEAD' },
+        { b: [3, 12, 3], at: [0, 13, 3], m: 'S:bone', rx: 0.5 },
+      ],
+      phantom: [
+        { b: [6, 3, 10], at: [0, 6, 0], m: 'S:membrane', k: 'body' },
+        { b: [7, 3, 5], at: [0, 6, -7.5], m: 'HEAD', k: 'head' },
+        { b: [3, 2, 6], at: [0, 6.5, 8], m: 'S:membrane' }, { b: [1, 1, 6], at: [0, 7, 13.5], m: 'S:membrane' },
+        { w: [13, 1, 8], at: [3, 7, 0], m: 'S:membrane', k: 'rightWing' }, { w: [13, 1, 8], at: [-3, 7, 0], m: 'S:membrane', k: 'leftWing' },
+      ],
+      slime: [
+        { b: [16, 16, 16], at: [0, 8, 0], m: 'S:gel', alpha: 0.72, k: 'body' },
+        { b: [8, 8, 8], at: [0, 6, 0], m: 'HEAD', k: 'inner' },
+      ],
+      magma_cube: [
+        { b: [16, 16, 16], at: [0, 8, 0], m: 'HEAD', k: 'body' },
+        { b: [10, 4, 10], at: [0, 7, 0], m: 0xff7a1a, k: 'inner' },
+      ],
+      warden: [
+        { b: [18, 21, 11], at: [0, 24, 0], m: 'S:body', k: 'body' },
+        { b: [8, 6, 1], at: [0, 28, -5.6], m: 'S:soul' },
+        { b: [16, 16, 10], at: [0, 42.5, -0.5], m: 'HEAD', k: 'head' },
+        { b: [6, 10, 1], at: [-11, 47, 0], m: 0x0e4a4a, rz: 0.3 }, { b: [6, 10, 1], at: [11, 47, 0], m: 0x0e4a4a, rz: -0.3 },
+        { l: [8, 28, 8], at: [13, 34, 0], m: 'S:arms', k: 'rightArm' }, { l: [8, 28, 8], at: [-13, 34, 0], m: 'S:arms', k: 'leftArm' },
+        { l: [6, 13, 6], at: [4, 13.5, 0], m: 'S:body', k: 'rightLeg' }, { l: [6, 13, 6], at: [-4, 13.5, 0], m: 'S:body', k: 'leftLeg' },
+      ],
+      enderman: [
+        { b: [8, 12, 4], at: [0, 36, 0], m: 'S:skin', k: 'body' },
+        { b: [8, 8, 8], at: [0, 46, 0], m: 'HEAD', k: 'head' },
+        { l: [2, 30, 2], at: [5, 42, 0], m: 'S:skin', k: 'rightArm' }, { l: [2, 30, 2], at: [-5, 42, 0], m: 'S:skin', k: 'leftArm' },
+        { l: [2, 30, 2], at: [2, 30, 0], m: 'S:skin', k: 'rightLeg' }, { l: [2, 30, 2], at: [-2, 30, 0], m: 'S:skin', k: 'leftLeg' },
+      ],
+    };
+    function buildEnemyModel(type) {
+      const parts = ENEMY_MODELS[type];
+      const spec = MOB_SKIN_SPECS[type] || {};
+      const group = new THREE.Group();
+      const PX = 1 / 16;
+      const matOf = (m, alpha) => {
+        if (m === 'HEAD') return getEnemyMaterials(type);
+        if (typeof m === 'string' && m.startsWith('S:')) {
+          const key = m.slice(2);
+          if (spec[key]) return alpha ? mobPartMat(type, key, ':a', { transparent: true, opacity: alpha, depthWrite: false }) : mobPartMat(type, key);
+          return mobSkinMat(0x888888);
+        }
+        return mobSkinMat(m);
+      };
+      for (const p of parts) {
+        const kind = p.l ? 'l' : p.w ? 'w' : 'b';
+        const s = p.l || p.w || p.b;
+        const g = new THREE.BoxGeometry(s[0] * PX, s[1] * PX, s[2] * PX);
+        if (kind === 'l') g.translate(0, -s[1] * PX / 2, 0);                         // 付け根が原点
+        if (kind === 'w') g.translate((p.at[0] >= 0 ? 1 : -1) * s[0] * PX / 2, 0, 0); // 体側の端が原点
+        const mesh = new THREE.Mesh(g, matOf(p.m, p.alpha));
+        // 敵モブは「体の前 = +Z」で動かされる(顔の絵も頭の +Z の面)。表は -Z を前として書いたので、前後を反転して置く
+        mesh.position.set(p.at[0] * PX, p.at[1] * PX, -p.at[2] * PX);
+        if (p.rx) mesh.rotation.x = -p.rx;
+        if (p.ry) mesh.rotation.y = -p.ry;
+        if (p.rz) mesh.rotation.z = p.rz;
+        mesh.castShadow = true;
+        group.add(mesh);
+        if (p.k === 'legs' || p.k === 'tentacles' || p.k === 'blazeRods') { (group.userData[p.k] = group.userData[p.k] || []).push(mesh); }
+        else if (p.k) group.userData[p.k] = mesh;
+      }
+      return group;
+    }
+
+    // 敵が手に持つ物(本家と同じ持ち物。箱で作る)。腕の先(手)に付けるので、腕を前に出すと物も前を向く
+    const ENEMY_HELD = { skeleton: 'bow', stray: 'bow', wither_skeleton: 'stoneSword', pillager: 'crossbow', vindicator: 'ironAxe',
+      piglin: 'goldSword', zombie_piglin: 'goldSword', piglin_brute: 'goldAxe' };
+    function _enemyHeldItem(kind) {
+      const g = new THREE.Group();
+      const box = (w, h, d, x, y, z, col, rx) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mobSkinMat(col)); m.position.set(x, y, z); if (rx) m.rotation.x = rx; g.add(m); return m; };
+      const WOOD = 0x8b5a2b, STR = 0xeeeeee;
+      if (kind === 'bow') {
+        // 弓: 前(+Z)を向いた縦の弓。握り・上下の腕・弦
+        box(0.05, 0.12, 0.05, 0, 0, 0.06, WOOD);
+        box(0.04, 0.26, 0.04, 0, 0.17, 0.02, WOOD, 0.45);
+        box(0.04, 0.26, 0.04, 0, -0.17, 0.02, WOOD, -0.45);
+        box(0.012, 0.56, 0.012, 0, 0, -0.06, STR);
+      } else if (kind === 'crossbow') {
+        box(0.06, 0.05, 0.42, 0, 0, 0.12, WOOD);
+        box(0.5, 0.04, 0.05, 0, 0, 0.28, 0x6a6a72);
+        box(0.48, 0.01, 0.01, 0, 0, 0.22, STR);
+      } else {
+        const metal = { stoneSword: 0x8a8a90, goldSword: 0xf0c030, ironAxe: 0xd4d4d8, goldAxe: 0xf0c030 }[kind];
+        if (/Sword/.test(kind)) {
+          box(0.04, 0.04, 0.16, 0, 0, 0.04, WOOD);            // 柄
+          box(0.18, 0.04, 0.04, 0, 0, 0.13, 0x5a3a1a);        // つば
+          box(0.06, 0.03, 0.5, 0, 0, 0.4, metal);             // 刃
+        } else {
+          box(0.04, 0.04, 0.55, 0, 0, 0.2, WOOD);             // 柄
+          box(0.03, 0.2, 0.16, 0, 0.07, 0.42, metal);         // 斧の頭
+        }
+      }
+      return g;
+    }
     function createEnemyMesh(type) {
+      if (ENEMY_MODELS[type]) return buildEnemyModel(type); // 新しい形(箱の組み合わせ)
+      const group = _createEnemyMeshOld(type);
+      const kind = ENEMY_HELD[type], arm = group.userData && group.userData.rightArm;
+      if (kind && arm && arm.geometry) {
+        arm.geometry.computeBoundingBox();
+        const item = _enemyHeldItem(kind);
+        item.position.set(0, arm.geometry.boundingBox.min.y + 0.06, 0.04);
+        arm.add(item);
+      }
+      return group;
+    }
+    function _createEnemyMeshOld(type) {
       const group = new THREE.Group();
 
       if (type === 'zombie') {
