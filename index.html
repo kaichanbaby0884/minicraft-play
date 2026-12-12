@@ -1490,6 +1490,212 @@
       background-size: 100% 100%;
     }
 
+
+    /* ===== 【UI刷新 2026-12】ホーム・ワールド選択・作成・準備・設定・ポーズの見た目 =====
+       石の質感のボタン(本家の雰囲気に寄せた自作のCSS)、半透明の黒いパネル、動くブロックの風景の背景。 */
+    :root {
+      --mc-btn-face: #6b6b6b;
+      --mc-btn-face-hi: #7e86b5;
+      --mc-btn-edge-light: rgba(255, 255, 255, .38);
+      --mc-btn-edge-dark: rgba(0, 0, 0, .42);
+      --mc-text: #f2f2f2;
+      --mc-text-dim: #b9bcc6;
+      --mc-accent: #5aa83c;
+      --mc-accent-hi: #6cc24a;
+      --mc-panel: rgba(12, 14, 20, .78);
+    }
+    #overlay.title-bg { background: #6ea0e6; }
+    #titleBg { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; z-index: 0; }
+    #titleShade {
+      position: absolute; inset: 0; z-index: 1; pointer-events: none;
+      background:
+        radial-gradient(ellipse at 50% 42%, rgba(0, 0, 0, .05) 0%, rgba(0, 0, 0, .32) 70%, rgba(0, 0, 0, .55) 100%),
+        linear-gradient(180deg, rgba(0, 0, 0, .10), rgba(0, 0, 0, .25));
+    }
+    #overlay:not(.title-bg) #titleBg, #overlay:not(.title-bg) #titleShade, #overlay:not(.title-bg) #titleFooter { display: none; }
+    #overlay #panel { z-index: 2; max-width: 640px; padding: 0 16px; box-sizing: border-box; }
+    #titleFooter {
+      position: absolute; left: 0; right: 0; bottom: 0; z-index: 2;
+      display: flex; justify-content: space-between; padding: 8px 12px;
+      font-size: 12px; color: rgba(255, 255, 255, .85); text-shadow: 1px 1px 0 #000; pointer-events: none;
+    }
+
+    /* ロゴ: 石のテクスチャで塗った文字 + 奥行き(下の灰色) + 黒い縁 */
+    #panel h1.mc-title {
+      font-size: clamp(46px, 10vw, 92px) !important;
+      font-family: "Arial Black", "Segoe UI Black", Impact, system-ui, sans-serif;
+      font-weight: 900; letter-spacing: 3px;
+      margin: 0 0 8px !important;
+      color: #cfcfcf;
+      background-size: 48px 48px;
+      image-rendering: pixelated;
+      -webkit-background-clip: text; background-clip: text;
+      transform: perspective(900px) rotateX(18deg) !important;
+    }
+    /* 文字の表面(石の模様)。h1 の ::before(黒い縁)・::after(奥行き)より手前に置く */
+    #panel h1.mc-title .logoFace {
+      position: relative; z-index: 1;
+      background: linear-gradient(180deg, #f2f2f2, #b8b8b8);
+      background-size: 48px 48px; image-rendering: pixelated;
+      -webkit-background-clip: text; background-clip: text;
+      -webkit-text-fill-color: transparent; color: transparent;
+    }
+    #panel h1.mc-title::after { color: #4b4b4b !important; -webkit-text-fill-color: #4b4b4b; transform: translate(0, 7px) !important; }
+    #panel h1.mc-title::before { -webkit-text-fill-color: #000; }
+    .titleLogoWrap { margin: 0 0 40px !important; }
+    #browserEditionBadge { animation: mcSplash 0.9s ease-in-out infinite alternate; }
+    @keyframes mcSplash { from { transform: rotate(-14deg) scale(1); } to { transform: rotate(-14deg) scale(1.08); } }
+
+    /* ボタン(石の板) */
+    #overlay .mc-btn, #pauseMenu button, #deathScreen button {
+      position: relative;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 44px; padding: 0 16px;
+      border: 2px solid #111 !important; border-radius: 0 !important;
+      background: var(--mc-btn-face) !important;
+      background-image:
+        linear-gradient(180deg, rgba(255, 255, 255, .10), rgba(0, 0, 0, .10)),
+        repeating-linear-gradient(90deg, rgba(255, 255, 255, .03) 0 4px, rgba(0, 0, 0, .03) 4px 8px) !important;
+      box-shadow: inset 2px 2px 0 var(--mc-btn-edge-light), inset -2px -3px 0 var(--mc-btn-edge-dark) !important;
+      color: var(--mc-text) !important;
+      font-size: 15px !important; font-weight: 800 !important; letter-spacing: .5px;
+      text-shadow: 2px 2px 0 #2b2b2b !important;
+      cursor: pointer; user-select: none;
+      transition: background-color .08s, transform .05s;
+    }
+    #overlay .mc-btn:hover, #pauseMenu button:hover, #deathScreen button:hover {
+      background-color: var(--mc-btn-face-hi) !important;
+      border-color: #fff !important;
+      color: #ffffa0 !important;
+    }
+    #overlay .mc-btn:active, #pauseMenu button:active { transform: translateY(1px); }
+    #overlay .mc-btn:focus-visible, #pauseMenu button:focus-visible { outline: 2px solid #ffe84a; outline-offset: 2px; }
+    #overlay .mc-btn:disabled { background: #3e3e3e !important; color: #8d8d8d !important; cursor: default; border-color: #111 !important; }
+    #overlay .mc-btn-accent { background-color: var(--mc-accent) !important; }
+    #overlay .mc-btn-accent:hover { background-color: var(--mc-accent-hi) !important; }
+    #overlay .mc-btn-big { min-height: 56px; font-size: 18px !important; width: 100%; }
+    #overlay .mc-btn-soon { color: #d6d6d6 !important; }
+    .soonTag {
+      font-size: 11px; font-weight: 800; padding: 2px 6px; border: 1px solid rgba(0, 0, 0, .5);
+      background: rgba(0, 0, 0, .35); color: #ffe84a; text-shadow: none; letter-spacing: 0;
+    }
+
+    /* タイトルのボタンの並び */
+    .menuCol { display: flex; flex-direction: column; align-items: stretch; gap: 10px; width: min(400px, 88vw); margin: 0 auto 10px; }
+    .menuCol .mc-btn { width: 100%; }
+    .menuRow { display: flex; gap: 10px; }
+    .menuRow .mc-btn { flex: 1; }
+
+    /* パネル(ワールド選択・作成・準備) */
+    .mc-panel {
+      width: min(560px, 92vw); box-sizing: border-box;
+      background: var(--mc-panel);
+      border: 2px solid #000; outline: 2px solid rgba(255, 255, 255, .10); outline-offset: -4px;
+      padding: 16px 16px 14px; color: var(--mc-text);
+      box-shadow: 0 18px 60px rgba(0, 0, 0, .55);
+      backdrop-filter: blur(4px);
+    }
+    .panelHead { font-size: 18px; font-weight: 900; margin: 0 0 12px; text-shadow: 2px 2px 0 #000; }
+    .panelBtns { display: flex; gap: 10px; margin-top: 14px; }
+    .panelBtns .mc-btn { flex: 1; }
+    .panelHint { margin: 10px 0 0 !important; font-size: 12px !important; color: var(--mc-text-dim); line-height: 1.5 !important; }
+    .fieldLabel { display: block; font-size: 13px; font-weight: 800; color: var(--mc-text-dim); margin: 10px 0 6px; }
+    .mc-input {
+      width: 100%; box-sizing: border-box; height: 40px; padding: 0 10px;
+      background: #000; color: #fff; border: 2px solid #a0a0a0; border-radius: 0;
+      font-size: 15px; font-family: inherit; outline: none;
+    }
+    .mc-input:focus { border-color: #fff; }
+    .mc-input::placeholder { color: #6d6d6d; }
+    .modeCards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    #overlay .modeCard {
+      display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left;
+      padding: 10px 12px !important; min-height: 72px;
+      background: rgba(255, 255, 255, .06) !important; color: var(--mc-text) !important;
+      border: 2px solid rgba(255, 255, 255, .18) !important; border-radius: 0 !important; box-shadow: none !important;
+      cursor: pointer; text-shadow: 1px 1px 0 #000;
+    }
+    #overlay .modeCard b { font-size: 15px; }
+    #overlay .modeCard small { font-size: 12px; color: var(--mc-text-dim); font-weight: 600; line-height: 1.4; }
+    #overlay .modeCard:hover { background: rgba(255, 255, 255, .12) !important; }
+    #overlay .modeCard.selected { border-color: #ffe84a !important; background: rgba(255, 232, 74, .12) !important; }
+
+    /* ワールド一覧 */
+    #overlay .worldList {
+      background: rgba(0, 0, 0, .45); border: 2px solid #000; border-radius: 0;
+      padding: 6px; max-height: min(380px, 48vh); box-shadow: none;
+    }
+    #overlay .worldItem {
+      border-radius: 0; border: 2px solid transparent; background: rgba(255, 255, 255, .04);
+      margin-bottom: 6px; padding: 8px; cursor: pointer;
+    }
+    #overlay .worldItem:hover { background: rgba(255, 255, 255, .10); border-color: rgba(255, 255, 255, .5); }
+    .worldIcon { width: 40px; height: 40px; image-rendering: pixelated; flex-shrink: 0; }
+    .worldLeftWrap { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .modeBadge { display: inline-block; font-size: 10px; font-weight: 900; padding: 1px 6px; margin-left: 6px; vertical-align: 2px; border: 1px solid rgba(0, 0, 0, .5); }
+    .modeBadge.survival { background: #5aa83c; color: #fff; }
+    .modeBadge.creative { background: #3c7fd0; color: #fff; }
+    #overlay .worldSmallBtn {
+      border: 2px solid #111; border-radius: 0; background: var(--mc-btn-face);
+      box-shadow: inset 2px 2px 0 var(--mc-btn-edge-light), inset -2px -2px 0 var(--mc-btn-edge-dark);
+      color: #fff; font-weight: 800; padding: 7px 12px; text-shadow: 1px 1px 0 #000;
+    }
+    #overlay .worldSmallBtn:hover { background: var(--mc-btn-face-hi); border-color: #fff; }
+    #overlay .worldSmallBtn.play { background: var(--mc-accent); }
+    #overlay .worldSmallBtn.play:hover { background: var(--mc-accent-hi); }
+    #overlay .worldSmallBtn.danger { background: #8e3a3a; border-color: #111; }
+    #overlay .worldSmallBtn.danger:hover { background: #b04848; border-color: #fff; }
+    .worldEmpty { padding: 18px 10px; text-align: center; color: var(--mc-text-dim); font-size: 13px; line-height: 1.7; }
+
+    /* 準備画面 */
+    .readyInfo { display: flex; flex-direction: column; gap: 4px; margin: 0 0 14px; }
+    .readyName { font-size: 16px; font-weight: 900; text-shadow: 1px 1px 0 #000; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .readyMode { font-size: 13px; color: var(--mc-text-dim); }
+
+    /* 生成中の表示(パネルと同じ見た目) */
+    #genOverlay > div { border-radius: 0 !important; border: 2px solid #000 !important; background: var(--mc-panel) !important; }
+    #genBar { background: linear-gradient(180deg, #8ae05e, #4f9a33) !important; }
+    #genOverlay > div > div:nth-child(2) { border-radius: 0 !important; }
+
+    /* 設定: 画面に収める(はみ出したら中だけスクロール) */
+    #settingsWindow {
+      max-height: calc(100vh - 32px); display: flex; flex-direction: column;
+      border-radius: 0 !important; border: 2px solid #000 !important; background: rgba(14, 16, 24, .96) !important;
+      outline: 2px solid rgba(255, 255, 255, .08); outline-offset: -4px; box-sizing: border-box;
+    }
+    #settingsWindow h2 { font-size: 18px !important; text-shadow: 2px 2px 0 #000; }
+    #settingsWindow .setGrid { overflow-y: auto; min-height: 0; padding-right: 4px; }
+    #settingsWindow .setCard { border-radius: 0; border: 2px solid rgba(0, 0, 0, .6); background: rgba(255, 255, 255, .04); }
+    #settingsWindow .setCard > div:first-child { font-size: 13px !important; font-weight: 900; opacity: 1 !important; color: #ffe84a; margin-bottom: 4px !important; }
+    #settingsWindow .setRow label { min-width: 0; }
+    #settingsWindow .keyRow, #settingsWindow .keyRow button, #settingsWindow .setBtns button { border-radius: 0 !important; }
+    #settingsWindow .setBtns button { border: 2px solid #111; box-shadow: inset 2px 2px 0 var(--mc-btn-edge-light), inset -2px -2px 0 var(--mc-btn-edge-dark); background: var(--mc-btn-face); font-weight: 800; text-shadow: 1px 1px 0 #000; }
+    #settingsWindow .setBtns button:hover { background: var(--mc-btn-face-hi); border-color: #fff; }
+    #settingsWindow input[type="range"] { accent-color: #6cc24a; }
+    #settingsWindow select { background: #000; color: #fff; border: 2px solid #a0a0a0; border-radius: 0; padding: 4px 6px; }
+
+    /* ポーズ */
+    #pauseMenu > div {
+      border-radius: 0 !important; border: 2px solid #000 !important; background: var(--mc-panel) !important;
+      outline: 2px solid rgba(255, 255, 255, .10); outline-offset: -4px; width: min(420px, 90vw) !important;
+    }
+    #pauseMenu > div > div:first-child { font-size: 20px !important; text-align: center; text-shadow: 2px 2px 0 #000; }
+    #pauseMenu > div > div:last-child { text-align: center; color: var(--mc-text-dim); }
+
+    @media (max-width: 520px) {
+      .modeCards { grid-template-columns: 1fr; }
+      .panelBtns { flex-direction: column-reverse; }
+      .panelBtns .mc-btn { flex: none; width: 100%; }
+      #panel #browserEditionBadge { right: -4px !important; bottom: -8px !important; font-size: 16px !important; }
+      #titleFooter { font-size: 10px; }
+      .titleLogoWrap { margin-bottom: 28px !important; }
+    }
+    @media (max-height: 520px) {
+      .titleLogoWrap { margin-bottom: 14px !important; }
+      #panel h1.mc-title { font-size: clamp(36px, 8vh, 64px) !important; }
+      .menuCol { gap: 6px; }
+      #overlay .mc-btn { min-height: 38px; }
+    }
   </style>
 </head>
 
@@ -1773,13 +1979,12 @@
           </div>
 
           <div class="setRow">
+            <label for="toggleTouchUI" data-i18n="settings.showTouchControls">モバイル操作パネルを表示</label>
+            <input type="checkbox" id="toggleTouchUI">
+          </div>
+
+          <div class="setRow">
             <label data-i18n="settings.mouseSensitivity">マウス感度</label>
-            <div style="margin-top:10px;">
-              <label style="display:flex; align-items:center; gap:8px; font-size:14px;">
-                <input type="checkbox" id="toggleTouchUI">
-                <span data-i18n="settings.showTouchControls">モバイル操作パネルを表示</span>
-              </label>
-            </div>
             <input id="setSens" type="range" min="0.0008" max="0.0080" step="0.0001">
             <div class="setVal" id="setSensVal">0.0022</div>
           </div>
@@ -1789,7 +1994,7 @@
         </div>
 
         <div class="setCard">
-          <div style="font-size:12px;opacity:.85;margin-bottom:6px;" data-i18n="settings.controlsSection">操作</div>
+          <div style="font-size:12px;opacity:.85;margin-bottom:6px;" data-i18n="settings.displaySection">表示</div>
           <div class="setRow">
             <div style="margin-top:4px;">
               <label style="display:flex; align-items:center; gap:8px; font-size:14px;">
@@ -1836,67 +2041,70 @@
   <div id="damageOverlay"></div>
 
   <div id="overlay" class="title-bg">
+    <canvas id="titleBg" aria-hidden="true"></canvas>
+    <div id="titleShade" aria-hidden="true"></div>
     <div id="panel" style="position:relative;">
       <div class="titleLogoWrap">
-        <h1 class="mc-title" data-text="MINICRAFT">MINICRAFT</h1>
+        <h1 class="mc-title" data-text="MINICRAFT"><span class="logoFace">MINICRAFT</span></h1>
         <div id="browserEditionBadge">Browser Edition!</div>
       </div>
 
       <!-- Title Phase -->
-      <div id="titlePhase"
-        style="display:flex; flex-direction:column; align-items:center; gap:10px; margin-bottom:10px;">
-
-        <button id="btnSingleplayer" class="mc-btn" data-i18n="title.singleplayer">シングルプレイ</button>
-        <button id="btnMultiplayer" class="mc-btn" data-i18n="title.multiplayer">マルチプレイ</button>
-        <div style="display:flex; gap:10px; width:400px; max-width:90vw;">
-          <button id="btnSettingsTitle" class="mc-btn" style="flex:1;" data-i18n="title.settings">設定</button>
-          <button id="btnSkinTitle" class="mc-btn" style="flex:1;" data-i18n="title.skin">スキン</button>
+      <div id="titlePhase" class="menuCol">
+        <button id="btnSingleplayer" class="mc-btn mc-btn-main" data-i18n="title.singleplayer">シングルプレイ</button>
+        <button id="btnMultiplayer" class="mc-btn mc-btn-main mc-btn-soon"><span data-i18n="title.multiplayer">マルチプレイ</span><span class="soonTag" data-i18n="title.soon">準備中</span></button>
+        <div class="menuRow">
+          <button id="btnSettingsTitle" class="mc-btn" data-i18n="title.settings">設定</button>
+          <button id="btnSkinTitle" class="mc-btn" data-i18n="title.skin">スキン</button>
         </div>
       </div>
 
       <!-- World Select Phase (Singleplayer) -->
-      <div id="worldSelectPhase" style="display:none; width:min(520px, 92vw);">
-        <div
-          style="width:100%; text-align:left; font-size:14px; font-weight:800; margin:6px 0 10px; text-shadow:1px 1px 0 #000;"
-          data-i18n="title.singleplayer">
-          シングルプレイ
-        </div>
+      <div id="worldSelectPhase" class="mc-panel" style="display:none;">
+        <div class="panelHead" data-i18n="world.selectTitle">ワールドを選ぶ</div>
         <div id="worldList" class="worldList"></div>
-
-        <div style="display:flex; gap:10px; width:100%; margin-top:12px;">
-          <button id="btnCreateWorld" class="mc-btn" style="flex:1;" data-i18n="world.create">新規ワールド作成</button>
-          <button id="btnBackWorldSelect" class="mc-btn" style="width:160px;" data-i18n="common.back">戻る</button>
+        <div class="panelBtns">
+          <button id="btnCreateWorld" class="mc-btn mc-btn-accent" data-i18n="world.create">新規ワールド作成</button>
+          <button id="btnBackWorldSelect" class="mc-btn" data-i18n="common.back">戻る</button>
         </div>
+        <div class="panelHint" data-i18n="world.storageHint">※ワールドはこのブラウザに保存されます</div>
+      </div>
 
-        <div style="margin-top:10px; font-size:12px; opacity:.75; line-height:1.5; text-shadow:1px 1px 0 #000;" data-i18n="world.storageHint">
-          ※保存はブラウザのIndexedDBに行います（Minecraftみたいに複数ワールドOK）
+      <!-- Create World Phase -->
+      <div id="setupPhase" class="mc-panel" style="display:none;">
+        <div class="panelHead" data-i18n="setup.title">新しいワールド</div>
+        <label class="fieldLabel" for="newWorldName" data-i18n="setup.name">ワールド名</label>
+        <input id="newWorldName" class="mc-input" maxlength="32" autocomplete="off" spellcheck="false">
+        <label class="fieldLabel" for="newWorldSeed" data-i18n="setup.seed">シード(空欄ならランダム)</label>
+        <input id="newWorldSeed" class="mc-input" maxlength="32" autocomplete="off" spellcheck="false" placeholder="12345">
+        <div class="fieldLabel" data-i18n="setup.mode">ゲームモード</div>
+        <div class="modeCards">
+          <button id="btnSurvival" class="modeCard selected" type="button"><b data-i18n="mode.survival">サバイバル</b><small data-i18n="mode.survivalDesc">資源を集めて生き残る。体力と空腹あり</small></button>
+          <button id="btnCreative" class="modeCard" type="button"><b data-i18n="mode.creative">クリエイティブ</b><small data-i18n="mode.creativeDesc">ブロック無限・空を飛べる。自由に建築</small></button>
+        </div>
+        <div class="panelBtns">
+          <button id="btnDoCreate" class="mc-btn mc-btn-accent" data-i18n="setup.create">ワールドを作成</button>
+          <button id="btnBackToTitle" class="mc-btn" data-i18n="common.cancel">キャンセル</button>
         </div>
       </div>
 
-      <div id="setupPhase" style="display:none;">
-        <p style="text-shadow:1px 1px 0 #000;" data-i18n="setup.chooseMode">モードを選択してください</p>
-        <p style="text-shadow:1px 1px 0 #000; margin-bottom:10px;" data-i18n="setup.worldSettings">ワールド設定</p>
-        <div class="row" style="justify-content:center; margin-bottom:10px;">
-          <button id="btnSurvival" class="mc-btn" style="width:180px;" data-i18n="mode.survival">サバイバル</button>
-          <button id="btnCreative" class="mc-btn" style="width:180px;" data-i18n="mode.creative">クリエイティブ</button>
+      <!-- Ready Phase -->
+      <div id="readyPhase" class="mc-panel" style="display:none;">
+        <div class="panelHead" data-i18n="ready.title">準備ができました</div>
+        <div class="readyInfo">
+          <div id="readyWorldName" class="readyName"></div>
+          <div class="readyMode"><span data-i18n="ready.mode">モード:</span> <b id="fixedMode"></b></div>
         </div>
-        <div style="text-align:center; margin-top:15px;">
-          <button id="btnBackToTitle" class="mc-btn" style="width:200px;" data-i18n="common.cancel">キャンセル</button>
-        </div>
-      </div>
-
-      <div id="readyPhase" style="display:none; text-align:center; margin-bottom:15px;">
-        <p style="text-shadow:1px 1px 0 #000;"><span data-i18n="ready.mode">モード:</span> <b id="fixedMode"></b></p>
-        <button id="startBtn" class="mc-btn" data-i18n="ready.start">ゲーム開始</button>
-        <p style="font-size:12px; opacity:0.7; margin-top:6px; text-shadow:1px 1px 0 #000;" data-i18n="ready.escHint">Escキーでマウスカーソルを表示</p>
-        <div style="text-align:center; margin-top:15px;">
-          <button id="btnBackToMode" class="mc-btn" style="width:200px;" data-i18n="common.back">戻る</button>
+        <button id="startBtn" class="mc-btn mc-btn-accent mc-btn-big" data-i18n="ready.start">ゲーム開始</button>
+        <p class="panelHint" data-i18n="ready.escHint">Escキーでマウスカーソルを表示</p>
+        <div class="panelBtns">
+          <button id="btnBackToMode" class="mc-btn" data-i18n="common.back">戻る</button>
         </div>
       </div>
       <input type="file" id="skinInput" accept="image/*" style="display:none">
     </div>
+    <div id="titleFooter"><span>minicraft — Browser Edition</span><span>v2026.12</span></div>
   </div>
-
 
   <!-- World Generation Progress Overlay -->
   <div id="genOverlay"
@@ -57350,7 +57558,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         "title.settings": "設定",
         "title.skin": "スキン",
         "world.create": "新規ワールド作成",
-        "world.storageHint": "※保存はブラウザのIndexedDBに行います（Minecraftみたいに複数ワールドOK）",
+        "world.storageHint": "※ワールドはこのブラウザ(IndexedDB)に保存されます。別のブラウザや端末には引き継がれません",
         "world.loading": "読み込み中...",
         "world.empty": "保存されたワールドがありません。<br>「新規ワールド作成」から作ってね。",
         "world.last": "最終",
@@ -57366,6 +57574,17 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         "ready.mode": "モード:",
         "ready.start": "ゲーム開始",
         "ready.escHint": "Escキーでマウスカーソルを表示",
+        "ready.title": "準備ができました",
+        "title.soon": "準備中",
+        "world.selectTitle": "ワールドを選ぶ",
+        "setup.title": "新しいワールド",
+        "setup.name": "ワールド名",
+        "setup.seed": "シード(空欄ならランダム)",
+        "setup.mode": "ゲームモード",
+        "setup.create": "ワールドを作成",
+        "mode.survivalDesc": "資源を集めて生き残る。体力と空腹あり",
+        "mode.creativeDesc": "ブロック無限・空を飛べる。自由に建築",
+        "settings.displaySection": "表示",
         "creative.title": "クリエイティブ：全アイテム（ドラッグして配置）",
         "common.back": "戻る",
         "common.cancel": "キャンセル",
@@ -57435,6 +57654,17 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         "ready.mode": "Mode:",
         "ready.start": "Start Game",
         "ready.escHint": "Press Esc to show the mouse cursor",
+        "ready.title": "Ready to play",
+        "title.soon": "Soon",
+        "world.selectTitle": "Select World",
+        "setup.title": "New World",
+        "setup.name": "World name",
+        "setup.seed": "Seed (leave blank for random)",
+        "setup.mode": "Game mode",
+        "setup.create": "Create World",
+        "mode.survivalDesc": "Gather resources and survive. Health and hunger.",
+        "mode.creativeDesc": "Unlimited blocks and flying. Build freely.",
+        "settings.displaySection": "Display",
         "creative.title": "Creative: all items (drag to place)",
         "common.back": "Back",
         "common.cancel": "Cancel",
@@ -58024,6 +58254,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
 
       ensurePauseButtons();
       settingsUI.style.display = "flex";
+      try { const sg = settingsUI.querySelector('.setGrid'); if (sg) sg.scrollTop = 0; } catch (e) { }
       document.exitPointerLock();
       refreshSettingsUI();
     }
@@ -58863,7 +59094,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
       try { metas = await listWorldMetas(); } catch (e) { metas = []; }
 
       if (!metas.length) {
-        worldList.innerHTML = `<div style='opacity:.85;font-size:12px;line-height:1.6;'>${t("world.empty")}</div>`;
+        worldList.innerHTML = `<div class='worldEmpty'>${t("world.empty")}</div>`;
         return;
       }
 
@@ -58877,9 +59108,13 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         const nm = document.createElement("div");
         nm.className = "worldName";
         nm.textContent = m.name || "World";
+        const badge = document.createElement("span");
+        badge.className = "modeBadge " + ((m.mode === "creative") ? "creative" : "survival");
+        badge.textContent = getModeLabel(m.mode || "survival");
+        nm.appendChild(badge);
         const meta = document.createElement("div");
         meta.className = "worldMeta";
-        meta.textContent = `${t("world.last")}: ${_fmtDate(m.lastPlayed)}  /  Seed: ${m.seed ?? "-"}  /  Mode: ${getModeLabel(m.mode)}`;
+        meta.textContent = `${t("world.last")}: ${_fmtDate(m.lastPlayed)}  ·  Seed: ${m.seed ?? "-"}`;
         left.appendChild(nm);
         left.appendChild(meta);
 
@@ -58887,7 +59122,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         btns.className = "worldBtns";
 
         const play = document.createElement("button");
-        play.className = "worldSmallBtn";
+        play.className = "worldSmallBtn play";
         play.textContent = t("world.play");
         play.addEventListener("click", async () => {
           isExistingWorld = true;
@@ -58897,12 +59132,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
             toast(t("toast.worldLoadFailed"));
             return;
           }
-          if (worldSelectPhase) worldSelectPhase.style.display = "none";
-          setupPhase.style.display = "none";
-          hideGenProgress();
-          readyPhase.style.display = "block";
-          if (fixedModeUI) fixedModeUI.textContent = getModeLabel(m.mode || "survival");
-          if (startBtn) { startBtn.disabled = false; startBtn.textContent = t("ready.start"); }
+          _showReady(m.name || "World", m.mode || "survival");
           toast(t("toast.worldLoaded"));
         });
 
@@ -58918,8 +59148,16 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         btns.appendChild(play);
         btns.appendChild(del);
 
-        item.appendChild(left);
+        const leftWrap = document.createElement("div");
+        leftWrap.className = "worldLeftWrap";
+        const ic = document.createElement("img");
+        ic.className = "worldIcon"; ic.alt = "";
+        try { ic.src = getBlockDataURL((m.mode === "creative") ? 155 : 1); } catch (e) { }
+        leftWrap.appendChild(ic);
+        leftWrap.appendChild(left);
+        item.appendChild(leftWrap);
         item.appendChild(btns);
+        item.addEventListener("click", (e) => { if (!e.target.closest("button")) play.click(); });
         frag.appendChild(item);
       }
       worldList.innerHTML = "";
@@ -63265,84 +63503,204 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
       titlePhase.style.display = "flex";
     });
 
+    /* ===== 【UI刷新 2026-12】ワールド作成 → 生成 → 準備 の流れ =====
+       以前: 名前を prompt() で聞く → モードのボタンを押した瞬間に生成が始まる → 生成中も「ゲーム開始」が見えていた(押せない・隠れる)。
+       いま: 1つの画面で 名前・シード・モード を決めて「ワールドを作成」→ 生成が終わってから準備の画面(ゲーム開始)を出す。 */
+    const newWorldNameInput = $("newWorldName");
+    const newWorldSeedInput = $("newWorldSeed");
+    const btnDoCreate = $("btnDoCreate");
+    const readyWorldNameUI = $("readyWorldName");
+    let _newWorldMode = "survival";
+    function _selectNewWorldMode(m) {
+      _newWorldMode = (m === "creative") ? "creative" : "survival";
+      btnSurvival.classList.toggle("selected", _newWorldMode === "survival");
+      btnCreative.classList.toggle("selected", _newWorldMode === "creative");
+    }
+    // シードの文字列 → 数値(数字ならその数、文字なら文字から決まる数。空欄なら null=ランダム)
+    function _seedFromText(s) {
+      s = String(s || "").trim();
+      if (!s) return null;
+      if (/^-?\d{1,15}$/.test(s)) return (Number(s) >>> 0);
+      let h = 2166136261;
+      for (const ch of s) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619) >>> 0; }
+      return h >>> 0;
+    }
+    async function _uniqueWorldName(name) {
+      let metas = [];
+      try { metas = await listWorldMetas(); } catch (e) { }
+      const existing = new Set(metas.map(m => m.name));
+      if (!existing.has(name)) return name;
+      let i = 1, n;
+      do { n = `${name} (${i})`; i++; } while (existing.has(n));
+      return n;
+    }
+    function _showReady(name, mode) {
+      if (worldSelectPhase) worldSelectPhase.style.display = "none";
+      setupPhase.style.display = "none";
+      hideGenProgress();
+      if (readyWorldNameUI) readyWorldNameUI.textContent = name || "";
+      if (fixedModeUI) fixedModeUI.textContent = getModeLabel(mode || "survival");
+      if (startBtn) { startBtn.disabled = false; startBtn.textContent = t("ready.start"); }
+      readyPhase.style.display = "block";
+      try { startBtn.focus(); } catch (e) { }
+    }
+
     if (btnCreateWorld) btnCreateWorld.addEventListener("click", async () => {
-      // Create world -> go to mode select like Minecraft (NO generation yet)
-      let name = prompt(t("world.namePrompt"), t("world.defaultName")) || t("world.defaultName");
+      if (worldSelectPhase) worldSelectPhase.style.display = "none";
+      if (newWorldNameInput) newWorldNameInput.value = await _uniqueWorldName(t("world.defaultName"));
+      if (newWorldSeedInput) newWorldSeedInput.value = "";
+      _selectNewWorldMode("survival");
+      setupPhase.style.display = "block";
+      try { newWorldNameInput.focus(); newWorldNameInput.select(); } catch (e) { }
+    });
 
-      // ワールド名の重複をチェックし、(1), (2)のようなサフィックスを付ける
-      const metas = await listWorldMetas();
-      const existingNames = new Set(metas.map(m => m.name));
-      if (existingNames.has(name)) {
-        let i = 1;
-        let newName;
-        do {
-          newName = `${name} (${i})`;
-          i++;
-        } while (existingNames.has(newName));
-        name = newName;
-      }
+    btnSurvival.addEventListener("click", () => _selectNewWorldMode("survival"));
+    btnCreative.addEventListener("click", () => _selectNewWorldMode("creative"));
 
-      const id = _makeId();
-      CURRENT_WORLD_ID = id;
+    async function _doCreateWorld() {
+      if (isGenerating) return;
+      const name = await _uniqueWorldName(((newWorldNameInput && newWorldNameInput.value) || "").trim() || t("world.defaultName"));
+      const seed = _seedFromText(newWorldSeedInput && newWorldSeedInput.value);
+      CURRENT_WORLD_ID = _makeId();
       CURRENT_WORLD_NAME = name;
       save._createdAt = _nowISO();
-      PENDING_NEW_WORLD = true;
+      PENDING_NEW_WORLD = false;
       isExistingWorld = false;
-
-      if (worldSelectPhase) worldSelectPhase.style.display = "none";
-      setupPhase.style.display = "block";
-    });
+      GAME_MODE = _newWorldMode;
+      setupPhase.style.display = "none";
+      showGenProgress();
+      await nextFrame();
+      try {
+        if (seed !== null) { WORLD_SEED = seed; await newWorld(false); }
+        else await newWorld(true);
+      } catch (e) { console.warn(e); }
+      try { resetCameraHard(); } catch (e) { }
+      _showReady(name, GAME_MODE);
+    }
+    if (btnDoCreate) btnDoCreate.addEventListener("click", _doCreateWorld);
+    for (const el of [newWorldNameInput, newWorldSeedInput]) {
+      if (el) el.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") _doCreateWorld(); if (e.key === "Escape") btnBackToTitle.click(); });
+    }
 
     if (btnBackToTitle) btnBackToTitle.addEventListener("click", () => {
       hideGenProgress();
-
       setupPhase.style.display = "none";
-      titlePhase.style.display = "flex";
+      if (worldSelectPhase) { worldSelectPhase.style.display = "block"; renderWorldList(); }
+      else titlePhase.style.display = "flex";
     });
 
     if (btnBackToMode) btnBackToMode.addEventListener("click", () => {
       hideGenProgress();
-
       readyPhase.style.display = "none";
-      if (isExistingWorld) {
-        worldSelectPhase.style.display = "block";
-        renderWorldList();
-      } else {
-        setupPhase.style.display = "block";
-      }
+      if (worldSelectPhase) { worldSelectPhase.style.display = "block"; renderWorldList(); }
+      else titlePhase.style.display = "flex";
     });
 
-    btnSurvival.addEventListener("click", async () => {
-      GAME_MODE = "survival";
-
-      // If this is a newly created world, generate it now (show progress)
-      if (PENDING_NEW_WORLD) {
-        PENDING_NEW_WORLD = false;
-        showGenProgress();
-        await nextFrame();
-        try { newWorld(true); } catch (e) { console.warn(e); }
-        try { resetCameraHard(); } catch (e) { }
+    /* ===== 【UI刷新 2026-12】ホームの背景: ゆっくり流れるブロックの風景(自作のテクスチャで描く) ===== */
+    const _titleBgCanvas = $("titleBg");
+    let _titleStripNear = null, _titleStripFar = null, _titleClouds = null, _titleBgLast = 0;
+    function _titleTile(id, face) {
+      const c = createBlockCanvas(id, 0, face || 'side');
+      return c;
+    }
+    function _buildTitleStrip(cols, rows, seed, withTrees) {
+      const B = 16;
+      const c = document.createElement('canvas'); c.width = cols * B; c.height = rows * B;
+      const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+      let s = seed >>> 0;
+      const rnd = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
+      const ph = [rnd() * 6.28, rnd() * 6.28, rnd() * 6.28];
+      const heights = [];
+      for (let i = 0; i < cols; i++) {
+        const a = i / cols * Math.PI * 2; // 端と端がつながる(くり返し流せる)
+        const v = Math.sin(a * 2 + ph[0]) * 0.5 + Math.sin(a * 5 + ph[1]) * 0.3 + Math.sin(a * 11 + ph[2]) * 0.2;
+        heights.push(Math.round(rows * 0.42 + v * rows * 0.16));
       }
-      fixedModeUI.textContent = getModeLabel("survival");
-      setupPhase.style.display = "none";
-      readyPhase.style.display = "block";
-    });
-
-    btnCreative.addEventListener("click", async () => {
-      GAME_MODE = "creative";
-
-      // If this is a newly created world, generate it now (show progress)
-      if (PENDING_NEW_WORLD) {
-        PENDING_NEW_WORLD = false;
-        showGenProgress();
-        await nextFrame();
-        try { newWorld(true); } catch (e) { console.warn(e); }
-        try { resetCameraHard(); } catch (e) { }
+      const T = { grass: _titleTile(1, 'side'), dirt: _titleTile(2, 'all'), stone: _titleTile(3, 'all'), coal: _titleTile(27, 'all'), iron: _titleTile(28, 'all'), log: _titleTile(6, 'side'), leaves: _titleTile(7, 'all') };
+      const put = (img, x, y) => g.drawImage(img, 0, 0, img.width, img.height, x * B, y * B, B, B);
+      for (let x = 0; x < cols; x++) {
+        const top = heights[x];
+        for (let y = top; y < rows; y++) {
+          let img = T.stone;
+          if (y === top) img = T.grass;
+          else if (y < top + 3) img = T.dirt;
+          else { const r = rnd(); if (r < 0.03) img = T.coal; else if (r < 0.045) img = T.iron; }
+          put(img, x, y);
+        }
       }
-      fixedModeUI.textContent = getModeLabel("creative");
-      setupPhase.style.display = "none";
-      readyPhase.style.display = "block";
-    });
+      if (withTrees) {
+        for (let x = 3; x < cols - 3; x++) {
+          if (rnd() > 0.09) continue;
+          const top = heights[x];
+          if (Math.abs(heights[x - 1] - top) > 1 || Math.abs(heights[x + 1] - top) > 1) continue;
+          const h = 3 + Math.floor(rnd() * 2);
+          for (let k = 1; k <= h; k++) put(T.log, x, top - k);
+          const cy = top - h;
+          for (let dy = -2; dy <= 0; dy++) for (let dx = -2; dx <= 2; dx++) {
+            if (dy === -2 && Math.abs(dx) === 2) continue;
+            if (dx === 0 && dy === 0) continue;
+            put(T.leaves, x + dx, cy + dy);
+          }
+          put(T.leaves, x, cy - 3 + 1);
+          x += 4;
+        }
+      }
+      return c;
+    }
+    function _buildTitleClouds(w, h) {
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const g = c.getContext('2d');
+      let s = 777;
+      const rnd = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
+      g.fillStyle = 'rgba(255,255,255,0.85)';
+      for (let i = 0; i < 9; i++) {
+        const x = Math.floor(rnd() * w / 8) * 8, y = Math.floor(rnd() * h / 8) * 8, cw = 40 + Math.floor(rnd() * 8) * 8, ch = 8 + Math.floor(rnd() * 2) * 8;
+        g.fillRect(x, y, cw, ch); g.fillRect(x + 8, y - 8, cw - 24, 8);
+        if (x + cw > w) g.fillRect(x - w, y, cw, ch);
+      }
+      return c;
+    }
+    function _titleBgFrame(now) {
+      const cvs = _titleBgCanvas;
+      const visible = overlay && overlay.style.display !== "none" && overlay.classList.contains("title-bg");
+      if (!cvs || !visible) { setTimeout(() => requestAnimationFrame(_titleBgFrame), 400); return; }
+      requestAnimationFrame(_titleBgFrame);
+      if (now - _titleBgLast < 33) return; // 約30fps で十分
+      _titleBgLast = now;
+      try {
+        if (!_titleStripNear) {
+          _titleStripNear = _buildTitleStrip(96, 22, 20261212, true);
+          _titleStripFar = _buildTitleStrip(80, 22, 4242, true);
+          _titleClouds = _buildTitleClouds(512, 96);
+          const logo = document.querySelector('#panel h1.mc-title .logoFace');
+          if (logo) { logo.style.backgroundImage = `linear-gradient(180deg, rgba(255,255,255,.38), rgba(255,255,255,.12) 55%, rgba(0,0,0,.05)), url(${createBlockCanvas(3, 0, 'all').toDataURL()})`; logo.classList.add('textured'); }
+        }
+        const W = Math.max(1, Math.floor(window.innerWidth / 2)), H = Math.max(1, Math.floor(window.innerHeight / 2));
+        if (cvs.width !== W || cvs.height !== H) { cvs.width = W; cvs.height = H; }
+        const g = cvs.getContext('2d'); g.imageSmoothingEnabled = false;
+        const t = now / 1000;
+        const sky = g.createLinearGradient(0, 0, 0, H);
+        sky.addColorStop(0, '#5b8fe0'); sky.addColorStop(0.6, '#9cc3f0'); sky.addColorStop(1, '#cfe3f7');
+        g.fillStyle = sky; g.fillRect(0, 0, W, H);
+        // 雲
+        const cs = Math.max(1, Math.round(H / 220));
+        const cw = _titleClouds.width * cs, cx = -((t * 6 * cs) % cw);
+        for (let x = cx; x < W; x += cw) g.drawImage(_titleClouds, x, H * 0.04, cw, _titleClouds.height * cs);
+        // 遠くの山(小さく・青みがかって・ゆっくり)
+        const drawStrip = (strip, scale, speed, baseY, tint) => {
+          const sw = strip.width * scale, sh = strip.height * scale;
+          const off = -((t * speed) % sw);
+          for (let x = off; x < W; x += sw) g.drawImage(strip, x, baseY, sw, sh);
+          if (tint) { g.fillStyle = tint; g.fillRect(0, baseY, W, sh); }
+        };
+        // 地面の高さの平均(行 ≒ 0.42×22)が、画面の下のほうに来るように置く(近い山 72% / 遠い山 60%)
+        const blockNear = Math.max(6, H / 26), blockFar = blockNear * 0.6;
+        drawStrip(_titleStripFar, blockFar / 16, 4, H * 0.60 - 9.2 * blockFar, 'rgba(160,195,235,0.5)');
+        drawStrip(_titleStripNear, blockNear / 16, 10, H * 0.72 - 9.2 * blockNear, null);
+      } catch (e) { }
+    }
+    requestAnimationFrame(_titleBgFrame);
+
 
     player.mesh = createPlayerMesh();
     scene.add(player.mesh);
@@ -64365,11 +64723,6 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         dataurl = createHandCanvas().toDataURL();
       } else {
         // 松明などの「非立方体」は、立方体アイコンではなく平面アイコンにする
-        if (blockId === TORCH_ID || CROP_STYLE_IDS.includes(blockId)) {
-          dataurl = createFlatItemCanvas(blockId).toDataURL();
-          blockIconCache.set(blockId, dataurl);
-          return dataurl;
-        }
         const b = BLOCKS.find(x => x.blockId === blockId);
         if (b && b.isBlock === false) {
           dataurl = createFlatItemCanvas(blockId).toDataURL();
@@ -64382,63 +64735,142 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
     }
 
     /* 立方体アイコン生成 */
+    /* ===== 【アイコン】ブロックの形に合わせた持ち物の絵 =====
+       立方体は斜め上から見た立体(上・左・右の3面)、半ブロック・階段・柵・トラップドア・カーペット・ベッドはその形の立体。
+       植物・松明・つる・ドア・ランタンなど、立方体でないものは本家の持ち物欄と同じく平らな絵(2D)にして、まわりを縁取る。
+       描き方はすべて自作(公式の素材やコードは使っていない)。結果は 128×128 のキャンバスで、ブロックIDごとにキャッシュする。 */
+    const _ICON_S = 128;
+    // P(x,y,z): ブロックの1マス(0〜1)を画面へ。立方体の上面の角が (8,36)(64,8)(120,36)(64,64) に来る
+    function _isoP(x, y, z, dy) { return { x: 64 + 56 * x - 56 * z, y: 64 + 28 * x + 28 * z - 56 * y + dy }; }
+    const _ICON_SHAPES = {
+      full:     [[0, 0, 0, 1, 1, 1]],
+      slab:     [[0, 0, 0, 1, 0.5, 1]],
+      stairs:   [[0, 0, 0, 1, 0.5, 1], [0, 0.5, 0, 1, 1, 0.5]],
+      trapdoor: [[0, 0, 0, 1, 0.1875, 1]],
+      carpet:   [[0, 0, 0, 1, 0.0625, 1]],
+      bed:      [[0, 0, 0, 1, 0.5625, 1]],
+      // 描く順番 = 奥から手前(重なりを正しくするため)
+      fence:    [[0.0625, 0, 0.375, 0.3125, 1, 0.625], [0.3125, 0.375, 0.4375, 0.6875, 0.5625, 0.5625], [0.3125, 0.75, 0.4375, 0.6875, 0.9375, 0.5625], [0.6875, 0, 0.375, 0.9375, 1, 0.625]],
+      gate:     [[0, 0, 0.4375, 0.125, 1, 0.5625], [0.125, 0.375, 0.4375, 0.875, 0.5625, 0.5625], [0.125, 0.75, 0.4375, 0.875, 0.9375, 0.5625], [0.875, 0, 0.4375, 1, 1, 0.5625]],
+      wall:     [[0, 0, 0.3125, 1, 0.8125, 0.6875], [0.25, 0, 0.25, 0.75, 1, 0.75]],
+    };
+    const _iconAlphaCache = new Map();
+    function _texOpenRatio(cv) { // 透明なマスの割合(0〜1)
+      if (_iconAlphaCache.has(cv)) return _iconAlphaCache.get(cv);
+      let open = 0, n = 0;
+      try {
+        const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+        for (let i = 3; i < d.length; i += 16) { n++; if (d[i] < 128) open++; }
+      } catch (e) { }
+      const r = n ? open / n : 0;
+      _iconAlphaCache.set(cv, r);
+      return r;
+    }
+    function _iconShapeFor(blockId) {
+      const def = getBlockDefById(blockId);
+      const name = String((def && def.name) || '').toLowerCase();
+      if (blockId === TORCH_ID || blockId === 103 || blockId === COCOA_POD_ID) return 'flat';
+      if (CROP_STYLE_IDS.includes(blockId) || SMALL_BOX_GEO[blockId] || DOOR_IDS.has(blockId)) return 'flat';
+      if (blockId === BED_ID) return 'bed';
+      if (SLAB_IDS.has(blockId)) return 'slab';
+      if (STAIR_IDS.has(blockId)) return 'stairs';
+      if (TRAP_IDS.has(blockId)) return 'trapdoor';
+      if (blockId === FENCE_GATE_ID || /fence gate/.test(name)) return 'gate';
+      if (blockId === STONE_WALL_ID || / wall$/.test(name)) return 'wall';
+      if (FENCE_IDS.has(blockId) || /fence$/.test(name)) return 'fence';
+      if (/door$/.test(name) || /\bpane\b|sapling|flower(?!ing)|tulip|poppy|dandelion|orchid|allium|bluet|daisy|cornflower|lily of|rose|tall grass|short grass|dead bush|fern|bush|kelp|seagrass|sugar cane|bamboo$|ladder|rail|torch|(?<!sea )lantern|chain|button|lever|sign|banner|candle|coral(?! block)|mushroom$|fungus|roots|vine|sprout|pickle|lily pad|cobweb|dripleaf|berries|azalea$/.test(name)) return 'flat';
+      // 名前で決まらないものは、絵の透け具合で決める(透明が多い=立方体でない物)。ガラス・氷・葉は立方体のまま
+      if (/glass|ice|leaves|slime|honey/.test(name)) return 'full';
+      const side = createBlockCanvas(blockId, 0, 'side');
+      const open = _texOpenRatio(side);
+      if (/carpet/.test(name)) return open > 0.3 ? 'flat' : 'carpet';
+      if (open > 0.22) return 'flat';
+      return 'full';
+    }
+    // 1つの面を、テクスチャの一部(src: 0〜1 の範囲)を平行四辺形に写して描く。shade<1 で暗くする
+    function _isoFace(g, img, src, o, a, d, shade) {
+      const T = img.width;
+      const sx = src[0] * T, sy = src[1] * T, sw = Math.max(1, (src[2] - src[0]) * T), sh = Math.max(1, (src[3] - src[1]) * T);
+      const tmp = document.createElement('canvas'); tmp.width = tmp.height = _ICON_S;
+      const h = tmp.getContext('2d'); h.imageSmoothingEnabled = false;
+      h.setTransform((a.x - o.x) / sw, (a.y - o.y) / sw, (d.x - o.x) / sh, (d.y - o.y) / sh, o.x, o.y);
+      h.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+      h.setTransform(1, 0, 0, 1, 0, 0);
+      if (shade < 1) { h.globalCompositeOperation = 'source-atop'; h.fillStyle = `rgba(0,0,0,${(1 - shade).toFixed(3)})`; h.fillRect(0, 0, _ICON_S, _ICON_S); }
+      g.drawImage(tmp, 0, 0);
+    }
+    function _drawIsoShape(blockId, shapeKey) {
+      const c = document.createElement('canvas'); c.width = c.height = _ICON_S;
+      const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+      const boxes = _ICON_SHAPES[shapeKey] || _ICON_SHAPES.full;
+      // 面の絵(チェストは正面、ベッドは枕のある頭側の上面)
+      const topImg = createBlockCanvas(blockId, blockId === BED_ID ? 1 : 0, 'top');
+      const sideImg = createBlockCanvas(blockId, 0, 'side');
+      const rightImg = (blockId === CHEST_ID) ? createBlockCanvas(blockId, 0, 'front') : sideImg;
+      // 形の高さに合わせて、上下の真ん中に置く
+      const top = Math.max(...boxes.map(b => b[4]));
+      const dy = Math.round((1 - top) * 28);
+      for (const [x0, y0, z0, x1, y1, z1] of boxes) {
+        // 左の面(手前 +z): 横=x、縦=y
+        _isoFace(g, sideImg, [x0, 1 - y1, x1, 1 - y0], _isoP(x0, y1, z1, dy), _isoP(x1, y1, z1, dy), _isoP(x0, y0, z1, dy), 0.62);
+        // 右の面(手前 +x): 横=z(手前→奥)、縦=y
+        _isoFace(g, rightImg, [1 - z1, 1 - y1, 1 - z0, 1 - y0], _isoP(x1, y1, z1, dy), _isoP(x1, y1, z0, dy), _isoP(x1, y0, z1, dy), 0.8);
+        // 上の面
+        _isoFace(g, topImg, [x0, z0, x1, z1], _isoP(x0, y1, z0, dy), _isoP(x1, y1, z0, dy), _isoP(x0, y1, z1, dy), 1.0);
+      }
+      return c;
+    }
+    // 平らな絵: 透明でない範囲を切り出して中央に大きく置き、まわりを暗い色で縁取る(アイテムの絵と同じ見た目)
+    function _drawFlatBlockIcon(blockId) {
+      const c = document.createElement('canvas'); c.width = c.height = _ICON_S;
+      const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+      let src;
+      if (blockId === TORCH_ID) {
+        src = document.createElement('canvas'); src.width = src.height = 16;
+        const s = src.getContext('2d');
+        const px = (x, y, col) => { s.fillStyle = col; s.fillRect(x, y, 1, 1); };
+        for (let y = 6; y < 16; y++) { px(7, y, '#8b5a2b'); px(8, y, y % 3 === 0 ? '#6a4220' : '#a97a45'); }
+        [[7, 2, '#ffd84a'], [8, 2, '#fff6c8'], [7, 3, '#ff9a20'], [8, 3, '#ffd84a'], [6, 3, '#e0501a'], [9, 3, '#e0501a'], [7, 4, '#ff9a20'], [8, 4, '#ff9a20'], [7, 5, '#e0501a'], [8, 5, '#e0501a'], [7, 1, '#ffb020'], [8, 1, '#e0501a']].forEach(p => px(p[0], p[1], p[2]));
+      } else {
+        src = createBlockCanvas(blockId, 0, DOOR_IDS.has(blockId) ? 'side' : 'all');
+      }
+      const W = src.width, H = src.height;
+      let minX = W, minY = H, maxX = -1, maxY = -1;
+      try {
+        const d = src.getContext('2d').getImageData(0, 0, W, H).data;
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 40) { if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y; }
+      } catch (e) { }
+      if (maxX < 0) { minX = 0; minY = 0; maxX = W - 1; maxY = H - 1; }
+      const bw = maxX - minX + 1, bh = maxY - minY + 1;
+      const area = _ICON_S - 24;
+      let k = Math.min(area / bw, area / bh);
+      if (k > 1) k = Math.max(1, Math.floor(k * W / 16) / (W / 16)); // ドットの大きさをそろえる
+      const dw = Math.round(bw * k), dh = Math.round(bh * k);
+      const ox = Math.round((_ICON_S - dw) / 2), oy = Math.round((_ICON_S - dh) / 2);
+      g.drawImage(src, minX, minY, bw, bh, ox, oy, dw, dh);
+      // 縁取り: 透明なマスのうち、絵に接するところを暗くする(太さ 3px)
+      const im = g.getImageData(0, 0, _ICON_S, _ICON_S), d = im.data, S = _ICON_S;
+      const solid = new Uint8Array(S * S);
+      for (let i = 0; i < S * S; i++) solid[i] = d[i * 4 + 3] > 100 ? 1 : 0;
+      const R = 3;
+      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+        const i = y * S + x; if (solid[i]) continue;
+        let near = false;
+        for (let yy = Math.max(0, y - R); yy <= Math.min(S - 1, y + R) && !near; yy++) for (let xx = Math.max(0, x - R); xx <= Math.min(S - 1, x + R); xx++) { if (solid[yy * S + xx]) { near = true; break; } }
+        if (near) { d[i * 4] = 18; d[i * 4 + 1] = 14; d[i * 4 + 2] = 12; d[i * 4 + 3] = 215; }
+      }
+      g.putImageData(im, 0, 0);
+      return c;
+    }
+    function createBlockIconCanvas(blockId) {
+      const shape = _iconShapeFor(blockId);
+      if (shape === 'flat') return _drawFlatBlockIcon(blockId);
+      return _drawIsoShape(blockId, shape);
+    }
+
     function createIsoBlockCanvas(blockId) {
       if (isoBlockCanvasCache.has(blockId)) return isoBlockCanvasCache.get(blockId);
-      const size = 128;
-      const canvas = document.createElement('canvas');
-      canvas.width = size;
-      canvas.height = size;
-      const ctx = canvas.getContext('2d');
-      ctx.imageSmoothingEnabled = false;
-
-      const getTex = (face) => {
-        let targetFace = face;
-        if (blockId === CHEST_ID) {
-          if (face === 'right') targetFace = 'front';
-          else if (face === 'left') targetFace = 'side';
-          else targetFace = 'top';
-        } else {
-          targetFace = (face === 'top') ? 'top' : 'side';
-        }
-        return createBlockCanvas(blockId, 0, targetFace);
-      };
-
-      const topImg  = getTex('top');
-      const rightImg = getTex('right');
-      const leftImg  = getTex('left');
-
-      // Affine-transform face: maps source (0,0)→(x0,y0), (64,0)→(x1,y1), (0,64)→(x2,y2)
-      const drawFace = (img, x0, y0, x1, y1, x2, y2, brightness) => {
-        ctx.save();
-        const a = (x1 - x0) / 64, b = (y1 - y0) / 64;
-        const c = (x2 - x0) / 64, d = (y2 - y0) / 64;
-        ctx.setTransform(a, b, c, d, x0, y0);
-        ctx.drawImage(img, 0, 0);
-        ctx.restore();
-        if (brightness < 1.0) {
-          ctx.save();
-          ctx.beginPath();
-          ctx.moveTo(x0, y0); ctx.lineTo(x1, y1);
-          ctx.lineTo(x1 + x2 - x0, y1 + y2 - y0);
-          ctx.lineTo(x2, y2);
-          ctx.closePath();
-          ctx.clip();
-          // source-atopで「既に不透明なピクセルの上」だけを暗くし、透過部分を黒く塗りつぶさないようにする
-          ctx.globalCompositeOperation = 'source-atop';
-          ctx.fillStyle = `rgba(0,0,0,${1.0 - brightness})`;
-          ctx.fill();
-          ctx.restore();
-        }
-      };
-
-      // 128×128 isometric layout (doubled from 64×64 for sharpness)
-      // Top face   – full bright
-      drawFace(topImg,   8, 36, 64,  8, 64, 64, 1.00);
-      // Left face  – darkest (shadow side)
-      drawFace(leftImg,  8, 36, 64, 64,  8, 92, 0.50);
-      // Right face – medium bright
-      drawFace(rightImg, 64, 64, 120, 36, 64, 120, 0.76);
-
+      const canvas = createBlockIconCanvas(blockId);
       isoBlockCanvasCache.set(blockId, canvas);
       return canvas;
     }
@@ -73214,7 +73646,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
     function getDropTexture(blockId) {
       if (dropTextureCache.has(blockId)) return dropTextureCache.get(blockId);
       // アイコンと同じ画像を使う
-      const isFlat = (BLOCKS.find(b => b.blockId === blockId)?.isBlock === false) || CROP_STYLE_IDS.includes(blockId);
+      const isFlat = (BLOCKS.find(b => b.blockId === blockId)?.isBlock === false);
       const canvas = isFlat ? createFlatItemCanvas(blockId) : createIsoBlockCanvas(blockId);
       const tex = new THREE.CanvasTexture(canvas);
       if (isFlat) {
