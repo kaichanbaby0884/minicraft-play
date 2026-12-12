@@ -71175,6 +71175,19 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
           return { x, z };
         }
       }
+      // 【バグ修正】海の塊はとても大きい(数千ブロック)ので、近くに陸が無いシードがある(約7%)。
+      // 以前はそのまま(0,0)=海の上を返して「海しかない」状態になっていた。見つからなければ、粗い間隔で遠くまで陸を探す。
+      for (let R = 544; R <= 8000; R += 64) {
+        for (let i = 0; i < 96; i++) {
+          const a = (i / 96) * Math.PI * 2;
+          const x = Math.round(Math.cos(a) * R), z = Math.round(Math.sin(a) * R);
+          const hy = getHydrologyAt(x, z);   // 軽い判定(海・川・湖)を先にして、通った場所だけ高さを調べる
+          if (hy.riverMask > 0.05 || hy.lakeMask > 0.05 || hy.oceanMask > 0.02) continue;
+          const h = getHeightAt(x, z);
+          if (h < sea + 3 || h > sea + 28) continue;
+          return { x, z };
+        }
+      }
       return { x: 0, z: 0 };
     }
     function getWorldSpawn() {
