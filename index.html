@@ -1544,6 +1544,7 @@
     #panel h1.mc-title::before { -webkit-text-fill-color: #000; }
     .titleLogoWrap { margin: 0 0 40px !important; }
     #browserEditionBadge { animation: mcSplash 0.9s ease-in-out infinite alternate; }
+    #logo3d { display: block; width: min(760px, 94vw); aspect-ratio: 49 / 11; height: auto; margin: 0 auto; }
     @keyframes mcSplash { from { transform: rotate(-14deg) scale(1); } to { transform: rotate(-14deg) scale(1.08); } }
 
     /* ボタン(石の板) */
@@ -61430,412 +61431,134 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
       return val / norm;
     }
 
-    // ===== Cave worm carving =====
-    function _carveCaveSphere(chunk, x0, z0, wx, wy, wz, r) {
-      const ri = Math.ceil(r);
-      for (let ody = -ri; ody <= ri; ody++) {
-        const by = Math.floor(wy + ody);
-        if (by < -Y_OFFSET + 5 || by >= H - Y_OFFSET) continue;
-        for (let odz = -ri; odz <= ri; odz++) {
-          for (let odx = -ri; odx <= ri; odx++) {
-            if (odx*odx + ody*ody + odz*odz > r*r) continue;
-            const lx = Math.floor(wx + odx) - x0;
-            const lz = Math.floor(wz + odz) - z0;
-            if (lx < 0 || lx >= CHUNK_SIZE || lz < 0 || lz >= CHUNK_SIZE) continue;
-            const gx = x0 + lx, gz = z0 + lz;
-            const hydro = getHydrologyAt(gx, gz);
-            // 海底下の洞窟は水中洞窟にする
-            if (by <= SEA_LEVEL && hydro.oceanMask > 0.05) {
-              chunk[chunkIndex(lx, by, lz)] = WATER_ID;
-            } else {
-              chunk[chunkIndex(lx, by, lz)] = 0;
-            }
-          }
-        }
-      }
+    // ===== 洞窟(2026-12 作り直し) =====
+    // 以前: 芋虫のような通路を、周り 23×23 チャンク分の起点から毎回計算して掘っていた(1チャンクに数百本ぶんの経路計算 → 重い・少ない)。
+    // いま: 列(x,z)ごとに、ノイズで「この列のこの洞窟の床と天井」を決めて掘る(Bloxd の洞窟の考え方を参考にした自作の実装)。
+    //   ・トンネル(スパゲッティ): ノイズの等高線(値が 0.5 付近の細い帯)が、曲がりくねって枝分かれする通路になる。深さの違う 5 層
+    //   ・大空洞(チーズ): 低い周波数のノイズが大きい所に、床がでこぼこの広い空洞。ところどころ石の柱を残す
+    //   ・峡谷: とても細い帯を地表から深くまで掘る。下ほど細い
+    //   ・深い所(y ≤ -55)で掘った所は溶岩になる(本家と同じく深層に溶岩の湖ができる)
+    // どれも x,z だけで決まるので、チャンクの境目で洞窟が切れない。周りのチャンクを調べる必要がなく、とても速い。
+    const CAVE_LAVA_LEVEL = -55;
+    const CAVE_TUNNELS = [
+      // base: 中心の高さ / amp: 上下のうねり / f: 通路の細かさ / w: 帯の幅(通路の太さ) / h: 高さ / cut: 途切れさせる強さ / surf: 地表に沿う層(入口になる)
+      { base: 0, amp: 0, f: 1 / 70, w: 0.012, h: 2.4, cut: 0.62, surf: 9, o: 101 },
+      { base: 28, amp: 18, f: 1 / 80, w: 0.013, h: 3.0, cut: 0.58, o: 202 },
+      { base: 4, amp: 22, f: 1 / 90, w: 0.014, h: 3.4, cut: 0.60, o: 303 },
+      { base: -22, amp: 20, f: 1 / 100, w: 0.016, h: 4.0, cut: 0.62, o: 404 },
+      { base: -46, amp: 10, f: 1 / 110, w: 0.018, h: 4.6, cut: 0.66, o: 505 },
+    ];
+    function _caveCarveCell(chunk, i, y) {
+      const b = chunk[i];
+      if (b === 0 || b === WATER_ID || b === LAVA_ID) return;
+      chunk[i] = (y <= CAVE_LAVA_LEVEL) ? LAVA_ID : 0;
     }
-
-    function _carveWorm(chunk, x0, z0, wx, wy, wz, seed, rMin, rMax, lenMul) {
-      rMin = rMin ?? 1.4; rMax = rMax ?? 2.6; lenMul = lenMul ?? 1.0;
-      // 【シーム解消】パスを先に決定論的に計算し、bboxがチャンクと交差する時だけ彫る。
-      // これでどのチャンクから生成しても同じセルが同じように彫られ、チャンク境界で洞窟が突然切れることがなくなる。
-      let x = wx, y = wy, z = wz;
-      let dx = rand3(seed, 10, 21) - 0.5;
-      let dz = rand3(seed, 12, 23) - 0.5;
-      let dy = (rand3(seed, 11, 22) - 0.5) * 0.3;
-      const mag0 = Math.sqrt(dx*dx + dy*dy + dz*dz) || 1;
-      dx /= mag0; dy /= mag0; dz /= mag0;
-
-      // 長すぎるワームは参照範囲(R=11チャンク)で収まるよう148で打ち止め
-      const len = Math.min(148, Math.floor((80 + rand3(seed, 14, 25) * 140) * lenMul));
-      let r = rMin + rand3(seed, 15, 26) * (rMax - rMin);
-
-      const pxs = [], pys = [], pzs = [], prs = [];
-      let minX = x, maxX = x, minZ = z, maxZ = z, maxR = r;
-      for (let i = 0; i < len; i++) {
-        if (i % 12 === 0) r = rMin + rand3(seed + i, 15, 26) * (rMax - rMin);
-        if (r > maxR) maxR = r;
-        pxs.push(x); pys.push(y); pzs.push(z); prs.push(r);
-        if (x < minX) minX = x; else if (x > maxX) maxX = x;
-        if (z < minZ) minZ = z; else if (z > maxZ) maxZ = z;
-        const si = (seed * 997 + i * 1013) & 0x7fffffff;
-        dx += (rand3(si, 20, 31) - 0.5) * 0.45;
-        dy += (rand3(si, 21, 32) - 0.5) * 0.18;
-        dz += (rand3(si, 22, 33) - 0.5) * 0.45;
-        const mag = Math.sqrt(dx*dx + dy*dy + dz*dz) || 1;
-        dx /= mag; dy /= mag; dz /= mag;
-        if (dy > 0.5) dy = 0.5; else if (dy < -0.5) dy = -0.5;
-        x += dx; y += dy; z += dz;
-        if (y < -Y_OFFSET + 4 || y >= H - Y_OFFSET) break;
-      }
-      // bbox判定(太さ分のマージン付き)
-      if (maxX + maxR < x0 || minX - maxR >= x0 + CHUNK_SIZE ||
-          maxZ + maxR < z0 || minZ - maxR >= z0 + CHUNK_SIZE) return;
-      for (let i = 0; i < pxs.length; i++) {
-        _carveCaveSphere(chunk, x0, z0, pxs[i], pys[i], pzs[i], prs[i]);
-      }
-    }
-
-    // 大空洞を掘る（scale=1:通常, 2-3:超大型）
-    function _carveChamber(chunk, x0, z0, wx, wy, wz, seed, scale) {
-      scale = scale ?? 1;
-      const rX = (5 + rand3(seed, 30, 41) * 6) * scale;
-      const rY = (3 + rand3(seed, 31, 42) * 4) * scale;
-      const rZ = (5 + rand3(seed, 32, 43) * 6) * scale;
-      const riX = Math.ceil(rX), riY = Math.ceil(rY), riZ = Math.ceil(rZ);
-      // bbox判定(遠い起点の大空洞を安価に棄却)
-      if (wx + riX < x0 || wx - riX >= x0 + CHUNK_SIZE ||
-          wz + riZ < z0 || wz - riZ >= z0 + CHUNK_SIZE) return;
-      for (let ody = -riY; ody <= riY; ody++) {
-        const by = Math.floor(wy + ody);
-        if (by < -Y_OFFSET + 5 || by >= H - Y_OFFSET) continue;
-        for (let odz = -riZ; odz <= riZ; odz++) {
-          for (let odx = -riX; odx <= riX; odx++) {
-            const nx = odx / rX, ny = ody / rY, nz = odz / rZ;
-            if (nx*nx + ny*ny + nz*nz > 1.0) continue;
-            const lx = Math.floor(wx + odx) - x0;
-            const lz = Math.floor(wz + odz) - z0;
-            if (lx < 0 || lx >= CHUNK_SIZE || lz < 0 || lz >= CHUNK_SIZE) continue;
-            // 海底下の洞窟は水中洞窟にする(球彫りと一貫させる)
-            const gx = x0 + lx, gz = z0 + lz;
-            if (by <= SEA_LEVEL && getHydrologyAt(gx, gz).oceanMask > 0.05) {
-              chunk[chunkIndex(lx, by, lz)] = WATER_ID;
-            } else {
-              chunk[chunkIndex(lx, by, lz)] = 0;
-            }
-          }
-        }
-      }
-    }
-
-    // 超巨大空洞（チャンク内ブロックのみ走査、どんなサイズでも高速）
-    // バイリニア補間でなだらかな床・独立石柱・楕円体で自然なテーパー
-    function _carveMegaChamber(chunk, x0, z0, cwx, cwy, cwz, rX, rY, rZ) {
-      // 洞窟専用ハッシュ: x/z/seedに別々の素数乗算→加算合成（XOR同係数だとx==zで打ち消しゼロになるバグを回避）
-      function cavehash(x, z, seed) {
-        let h = u32(x * 374761393 + z * 668265263 + seed * 1234567891);
-        h = u32(h ^ (h >>> 13));
-        h = u32(h * 1274126177);
-        h = u32(h ^ (h >>> 16));
-        h = u32(h * 2246822519);
-        h = u32(h ^ (h >>> 15));
-        return h / 4294967295;
-      }
-      // スムーズステップ付きバイリニア補間（XZとも等方的に補間）
-      function bilin(wx, wz, cell, seed) {
-        const cx0 = Math.floor(wx / cell), cz0 = Math.floor(wz / cell);
-        const fx = (wx / cell) - cx0, fz = (wz / cell) - cz0;
-        const tx = fx * fx * (3 - 2 * fx), tz = fz * fz * (3 - 2 * fz);
-        const v00 = cavehash(cx0,     cz0,     seed);
-        const v10 = cavehash(cx0 + 1, cz0,     seed);
-        const v01 = cavehash(cx0,     cz0 + 1, seed);
-        const v11 = cavehash(cx0 + 1, cz0 + 1, seed);
-        return v00*(1-tx)*(1-tz) + v10*tx*(1-tz) + v01*(1-tx)*tz + v11*tx*tz;
-      }
-
-      for (let lz = 0; lz < CHUNK_SIZE; lz++) {
-        for (let lx = 0; lx < CHUNK_SIZE; lx++) {
-          const wx = x0 + lx, wz = z0 + lz;
-          const nx = (wx - cwx) / rX;
-          const nz = (wz - cwz) / rZ;
-          const horizD2 = nx * nx + nz * nz;
-          if (horizD2 >= 1.0) continue;
-
-          // 石柱: 約0.3%（300半径で約420本）、cavehashで真のランダム分布
-          if (cavehash(wx, wz, 9337) < 0.003) continue;
-
-          const yFrac = Math.sqrt(1.0 - horizD2);
-          const rawLo = cwy - rY * yFrac;  // 楕円体の下端（端に向かって自然に小さくなる）
-          const rawHi = cwy + rY * yFrac;  // 楕円体の上端
-          const availH = rawHi - rawLo;
-
-          // 床の凸凹: バイリニア補間3オクターブ → なだらかな丘・くぼみ
-          const bump = bilin(wx, wz, 22, 4441) * 0.55   // 大きなうねり
-                     + bilin(wx, wz,  8, 5551) * 0.30   // 中程度の起伏
-                     + bilin(wx, wz,  3, 6661) * 0.15;  // 細かな凹凸
-          // 床を利用可能高さの0〜38%の範囲で持ち上げる（端部ではavailH小→バンプも小さい）
-          const floorBump = bump * availH * 0.38;
-
-          const yLo = Math.max(-Y_OFFSET + 5, Math.ceil(rawLo + floorBump));
-          const yHi = Math.min(H - Y_OFFSET - 1, Math.floor(rawHi));
-          if (yLo > yHi) continue;
-          // 海底下の空洞は水中洞窟にする(球彫り・大空洞と一貫させる)
-          const hydro = getHydrologyAt(wx, wz);
-          const fillWater = hydro.oceanMask > 0.05;
-          for (let y = yLo; y <= yHi; y++) {
-            chunk[chunkIndex(lx, y, lz)] = (fillWater && y <= SEA_LEVEL) ? WATER_ID : 0;
-          }
-        }
-      }
-    }
-
-    // 渓谷（縦長の深い切れ込み）を掘る
-    function _carveRavine(chunk, x0, z0, wx, wz, seed) {
-      const surfH = getHeightAt(wx, wz);
-      if (surfH < 20) return;
-      const depth = 20 + Math.floor(rand3(seed, 50, 61) * 30);
-      const wyTop = surfH - 2;
-      const wyBot = Math.max(-Y_OFFSET + 5, wyTop - depth);
-      const len = 40 + Math.floor(rand3(seed, 51, 62) * 60);
-      // 【シーム解消】パスを先に決定論的に計算してbbox判定
-      let rx = rand3(seed, 52, 63) - 0.5;
-      let rz = rand3(seed, 53, 64) - 0.5;
-      const rmag0 = Math.sqrt(rx*rx + rz*rz) || 1;
-      rx /= rmag0; rz /= rmag0;
-      let cx2 = wx, cz2 = wz;
-      const halfW = 1.5 + rand3(seed, 54, 65) * 2.5;
-      const pxs = [], pzs = [];
-      let minX = cx2, maxX = cx2, minZ = cz2, maxZ = cz2;
-      for (let i = 0; i < len; i++) {
-        const si = (seed * 883 + i * 1117) & 0x7fffffff;
-        rx += (rand3(si, 60, 71) - 0.5) * 0.3;
-        rz += (rand3(si, 61, 72) - 0.5) * 0.3;
-        const rm = Math.sqrt(rx*rx + rz*rz) || 1;
-        rx /= rm; rz /= rm;
-        cx2 += rx; cz2 += rz;
-        pxs.push(cx2); pzs.push(cz2);
-        if (cx2 < minX) minX = cx2; else if (cx2 > maxX) maxX = cx2;
-        if (cz2 < minZ) minZ = cz2; else if (cz2 > maxZ) maxZ = cz2;
-      }
-      // bbox判定(幅分のマージン付き)
-      if (maxX + 6 < x0 || minX - 6 >= x0 + CHUNK_SIZE ||
-          maxZ + 6 < z0 || minZ - 6 >= z0 + CHUNK_SIZE) return;
-      for (let i = 0; i < pxs.length; i++) {
-        for (let y = wyBot; y <= wyTop; y++) {
-          // 上に行くほど広く、下は細い
-          const t = (y - wyBot) / Math.max(1, wyTop - wyBot);
-          const w = halfW * (0.4 + 0.6 * t);
-          _carveCaveSphere(chunk, x0, z0, pxs[i], y, pzs[i], w);
-        }
-      }
-    }
-
-    // 【軽量化】チャンク生成を数フレームに分けられるよう、途中で止められる(yield する)形にした。
-    // 中身の処理・順序は従来の carveCaves と同じ。同期で呼ぶ場合は下の carveCaves が最後まで一気に実行する。
     function carveCaves(chunk, cx, cz, x0, z0) {
       const g = carveCavesGen(chunk, cx, cz, x0, z0);
       while (!g.next().done) { }
     }
     function* carveCavesGen(chunk, cx, cz, x0, z0) {
-      // 【シーム解消】各特徴の「起点チャンク」を最大到達距離分まで全て評価する。
-      // 個々の彫り処理は決定論的なパス+bbox判定で遠い起点を安価に棄却するため、
-      // どのチャンクから生成しても同じセルが同じように彫られ、境界で洞窟が切れることがない。
-      //  ワーム: 長さ148+太さ → R=11 / 大空洞: 半径≤11 → R=2 / 渓谷: 長さ100+幅 → R=9 /
-      //  超巨大空洞: 半径160+枝ワーム → MR=15 / 深層大洞窟: 半径22+枝ワーム → DR=11
-      const RW = 11;
-      for (let dcx = -RW; dcx <= RW; dcx++) {
-        for (let dcz = -RW; dcz <= RW; dcz++) {
-          const wcx = cx + dcx, wcz = cz + dcz;
-          const baseS = Math.abs((wcx * 73856 + wcz * 19349) & 0x7fffffff) % 100000;
-          const nWorms = 1 + Math.floor(rand3(wcx * 7 + 3, wcz * 7 + 5, 0, 9337) * 2);
-
-          for (let w = 0; w < nWorms; w++) {
-            const seed = (baseS + w * 1009) % 100000;
-            const wx = wcx * CHUNK_SIZE + rand3(seed, 1, 11) * CHUNK_SIZE;
-            const wz = wcz * CHUNK_SIZE + rand3(seed, 3, 13) * CHUNK_SIZE;
-            const surfH = getHeightAt(wx, wz);
-            if (surfH < 14) continue;
-
-            const roll = rand3(seed, 7, 19);
-            if (roll < 0.22) {
-              // 地表入口ワーム（細め）
-              _carveWorm(chunk, x0, z0, wx, surfH - 3, wz, seed, 1.2, 2.0, 0.8);
-            } else if (roll < 0.55) {
-              // 中層ワーム（標準）
-              const wy = 5 + rand3(seed, 5, 17) * (surfH - 15);
-              _carveWorm(chunk, x0, z0, wx, Math.max(-Y_OFFSET+5, wy), wz, seed, 1.4, 2.6, 1.0);
-            } else if (roll < 0.78) {
-              // 深層ワーム（太め・長め）
-              const wy = -Y_OFFSET + 5 + rand3(seed, 5, 17) * 40;
-              _carveWorm(chunk, x0, z0, wx, wy, wz, seed, 2.0, 3.5, 1.3);
-            } else {
-              // 全深度スパンのワーム
-              const wy = -Y_OFFSET + 5 + rand3(seed, 5, 17) * (surfH + Y_OFFSET - 20);
-              _carveWorm(chunk, x0, z0, wx, Math.max(-Y_OFFSET+5, wy), wz, seed, 1.5, 3.0, 1.1);
-            }
-          }
-        }
-        yield; // 1リングごとに区切る
-      }
-
-      // 大空洞（チャンク起点ごとに低確率。半径≤11なのでR=2でシームなし）
-      const RC = 2;
-      for (let dcx = -RC; dcx <= RC; dcx++) {
-        for (let dcz = -RC; dcz <= RC; dcz++) {
-          const wcx = cx + dcx, wcz = cz + dcz;
-          const baseS = Math.abs((wcx * 73856 + wcz * 19349) & 0x7fffffff) % 100000;
-          if (rand3(wcx * 13 + 7, wcz * 11 + 3, 0, 5557) < 0.12) {
-            const seed2 = (baseS + 50000) % 100000;
-            const wx = wcx * CHUNK_SIZE + rand3(seed2, 2, 12) * CHUNK_SIZE;
-            const wz = wcz * CHUNK_SIZE + rand3(seed2, 4, 14) * CHUNK_SIZE;
-            const surfH = getHeightAt(wx, wz);
-            if (surfH >= 20) {
-              const wy = 8 + rand3(seed2, 6, 16) * (surfH * 0.5);
-              _carveChamber(chunk, x0, z0, wx, wy, wz, seed2);
-            }
-          }
-        }
-      }
-      yield;
-
-      // 渓谷（低確率。長さ≤100+幅4 → R=9でシームなし）
-      const RR = 9;
-      for (let dcx = -RR; dcx <= RR; dcx++) {
-        for (let dcz = -RR; dcz <= RR; dcz++) {
-          const wcx = cx + dcx, wcz = cz + dcz;
-          if (rand3(wcx * 17 + 5, wcz * 13 + 9, 0, 7717) >= 0.08) continue;
-          const baseS = Math.abs((wcx * 73856 + wcz * 19349) & 0x7fffffff) % 100000;
-          const seed3 = (baseS + 75000) % 100000;
-          const wx = wcx * CHUNK_SIZE + rand3(seed3, 7, 17) * CHUNK_SIZE;
-          const wz = wcz * CHUNK_SIZE + rand3(seed3, 9, 19) * CHUNK_SIZE;
-          _carveRavine(chunk, x0, z0, wx, wz, seed3);
-        }
-        yield;
-      }
-
-      // 超巨大空洞（半径≤160に制限）— 広域サーチ（R=15チャンク）
-      // 地表をえぐって巨大クレーターになるのを防ぐため、天井が地表に届かないよう中心深度を制限する
-      const MR = 15;
-      for (let mdcx = -MR; mdcx <= MR; mdcx++) {
-        for (let mdcz = -MR; mdcz <= MR; mdcz++) {
-          const mwcx = cx + mdcx, mwcz = cz + mdcz;
-          if (rand3(mwcx * 31 + 17, mwcz * 23 + 13, 0, 9973) >= 0.004) continue;
-          const mBase = Math.abs((mwcx * 73856 + mwcz * 19349) & 0x7fffffff) % 100000;
-          const seed4 = (mBase + 88000) % 100000;
-          const mwx = mwcx * CHUNK_SIZE + rand3(seed4, 11, 21) * CHUNK_SIZE;
-          const mwz = mwcz * CHUNK_SIZE + rand3(seed4, 13, 23) * CHUNK_SIZE;
-          const surfH = getHeightAt(mwx, mwz);
-          if (surfH < 30) continue;
-          // rX/rZ: 40〜160(旧300は広すぎて地表破壊・シームの元凶), rY: 20〜50
-          const rX = 40 + rand3(seed4, 15, 25) * 120;
-          const rZ = 40 + rand3(seed4, 16, 26) * 120;
-          const rY = 20 + rand3(seed4, 17, 27) * 30;
-          // 空洞中心Y: 地表下〜深層。天井(mwy+rY)が地表より6ブロック下に収まるよう制限
-          let mwy = -Y_OFFSET + 10 + rand3(seed4, 18, 28) * (surfH + Y_OFFSET - 20);
-          mwy = Math.min(mwy, surfH - rY - 6);
-          _carveMegaChamber(chunk, x0, z0, mwx, mwy, mwz, rX, rY, rZ);
-          // 枝ワームを2〜4本
-          const nBranch = 2 + Math.floor(rand3(seed4, 19, 29) * 3);
-          for (let b = 0; b < nBranch; b++) {
-            const bSeed = (seed4 + b * 3333) % 100000;
-            const bx = mwx + (rand3(bSeed, 1, 11) - 0.5) * rX * 0.6;
-            const bz = mwz + (rand3(bSeed, 3, 13) - 0.5) * rZ * 0.6;
-            _carveWorm(chunk, x0, z0, bx, mwy, bz, bSeed, 2.5, 5.5, 2.0);
-            yield;
-          }
-          yield;
-        }
-        yield;
-      }
-
-      // ===== 深層大洞窟（y < 0 の巨大空洞ネットワーク） =====
-      // 枝ワームの最大到達(長さ148+太さ)をカバーするR=11
-      const DR = 11;
-      for (let ddcx = -DR; ddcx <= DR; ddcx++) {
-        for (let ddcz = -DR; ddcz <= DR; ddcz++) {
-          const dwcx = cx + ddcx, dwcz = cz + ddcz;
-          if (rand3(dwcx * 41 + 19, dwcz * 37 + 11, 0, 11113) >= 0.08) continue;
-          const dBase = Math.abs((dwcx * 83291 + dwcz * 29443) & 0x7fffffff) % 100000;
-          const dseed = (dBase + 60000) % 100000;
-          const dwx = dwcx * CHUNK_SIZE + rand3(dseed, 30, 40) * CHUNK_SIZE;
-          const dwz = dwcz * CHUNK_SIZE + rand3(dseed, 31, 41) * CHUNK_SIZE;
-          // 深層大洞窟: y = -50 ~ -10
-          const dwy = -Y_OFFSET + 14 + rand3(dseed, 32, 42) * 40;
-          _carveChamber(chunk, x0, z0, dwx, dwy, dwz, dseed, 2.0);
-          // 深層ワーム接続 2-3本
-          const dBranch = 2 + Math.floor(rand3(dseed, 33, 43) * 2);
-          for (let db = 0; db < dBranch; db++) {
-            const dbSeed = (dseed + db * 4447) % 100000;
-            _carveWorm(chunk, x0, z0, dwx, dwy, dwz, dbSeed, 2.0, 4.0, 1.5);
-            yield;
-          }
-        }
-      }
-
-      // ===== 洞窟内溶岩だまり（深層 y < -20） =====
-      for (let lz = 0; lz < CHUNK_SIZE; lz++) {
-        for (let lx = 0; lx < CHUNK_SIZE; lx++) {
+      const CS = CHUNK_SIZE;
+      const LO = -Y_OFFSET + 5;         // 岩盤の近くは掘らない
+      const TOP = H - Y_OFFSET - 1;
+      for (let lz = 0; lz < CS; lz++) {
+        for (let lx = 0; lx < CS; lx++) {
           const wx = x0 + lx, wz = z0 + lz;
-          // 【バグ修正】巨大洞窟(超巨大空洞・深層大洞窟)の床が溶岩だらけになっていた。
-          // 従来は y=-59〜-20 の広い範囲で、全カラムの6%に溶岩だまりを作っていた。
-          // 本家に近づけ、溶岩は最深層(y=-59〜-46)だけ、密度も約1/4(1.5%)にする。
-          if (rand3(wx, 0, wz, 22201) >= 0.015) continue; // 1.5%のカラムで溶岩チェック
-          for (let y = -Y_OFFSET + 5; y <= -46; y++) {
-            const ci = chunkIndex(lx, y, lz);
-            if (chunk[ci] !== 0) continue;
-            // 下が固体で、この位置が空気 → 溶岩だまりの候補
-            const belowI = (y > -Y_OFFSET) ? chunkIndex(lx, y - 1, lz) : -1;
-            if (belowI < 0) continue;
-            const below = chunk[belowI];
-            if (below === 0 || below === LAVA_ID || below === WATER_ID) continue;
-            chunk[ci] = LAVA_ID;
-            // 横に少し広げる (最大3ブロック)
-            for (let sp = 0; sp < 3; sp++) {
-              const sx = lx + Math.floor(rand3(wx + sp, y, wz, 22301) * 3) - 1;
-              const sz = lz + Math.floor(rand3(wx, y + sp, wz, 22302) * 3) - 1;
-              if (sx < 0 || sx >= CHUNK_SIZE || sz < 0 || sz >= CHUNK_SIZE) continue;
-              const si = chunkIndex(sx, y, sz);
-              if (chunk[si] === 0) {
-                const sbi = chunkIndex(sx, y - 1, sz);
-                if (chunk[sbi] !== 0 && chunk[sbi] !== LAVA_ID) chunk[si] = LAVA_ID;
+          // この列の地表(水を除いて、いちばん上のブロック)
+          let surf = LO;
+          for (let y = TOP; y > LO; y--) { const b = chunk[chunkIndex(lx, y, lz)]; if (b !== 0 && b !== WATER_ID) { surf = y; break; } }
+          if (surf <= LO + 2) continue;
+          // 海・川・湖の下は、地表の 8 ブロック下までしか掘らない(水が抜けたり、水中に穴があいたりしない)
+          const hy = getHydrologyAt(wx, wz);
+          const wet = hy.oceanMask > 0.03 || hy.riverMask > 0.08 || hy.lakeMask > 0.08;
+          const roof = wet ? surf - 8 : surf + 1;
+          const carve = (lo, hi) => {
+            lo = Math.max(LO, Math.ceil(lo)); hi = Math.min(roof, Math.floor(hi));
+            for (let y = lo; y <= hi; y++) _caveCarveCell(chunk, chunkIndex(lx, y, lz), y);
+          };
+
+          // 1) トンネル
+          for (let k = 0; k < CAVE_TUNNELS.length; k++) {
+            const T = CAVE_TUNNELS[k];
+            const n = fbm((wx + T.o * 37) * T.f, (wz - T.o * 53) * T.f, 3, 2.0, 0.5);
+            const d = Math.abs(n - 0.5);
+            if (d >= T.w) continue;
+            // 通路を所々で途切れさせる(全部つながると穴だらけになる)
+            const c = fbm((wx - T.o * 91) * (1 / 260), (wz + T.o * 17) * (1 / 260), 2, 2.0, 0.5);
+            if (c > T.cut) continue;
+            const t = 1 - d / T.w;                       // 帯の中心ほど 1
+            const fade = Math.min(1, (T.cut - c) / 0.05); // 途切れる所では細くなる
+            const hn = fbm((wx + T.o * 13) * (1 / 40), (wz + T.o * 29) * (1 / 40), 2, 2.0, 0.5);
+            const hh = (1.2 + T.h * Math.sqrt(t) * (0.6 + 0.8 * hn)) * fade;
+            if (hh < 1.0) continue;
+            let cy;
+            if (T.surf) {
+              // 地表に沿う層: 地表の少し下を通り、ところどころ地表に口を開ける
+              const lift = fbm((wx - 777) * (1 / 150), (wz + 333) * (1 / 150), 2, 2.0, 0.5);
+              cy = surf - T.surf + (lift - 0.5) * 22;
+            } else {
+              const yn = fbm((wx + T.o * 71) * (1 / 160), (wz - T.o * 41) * (1 / 160), 2, 2.0, 0.5);
+              cy = T.base + (yn - 0.5) * 2 * T.amp;
+              if (cy > surf - 6) cy = surf - 6;
+            }
+            carve(cy - hh * 0.7, cy + hh);
+          }
+
+          // 2) 大空洞
+          const cv = fbm((wx + 5000) * (1 / 85), (wz - 5000) * (1 / 85), 3, 2.0, 0.5);
+          if (cv > 0.75) {
+            const s = Math.min(1, (cv - 0.75) / 0.06);
+            const yn = fbm((wx - 9000) * (1 / 200), (wz + 9000) * (1 / 200), 2, 2.0, 0.5);
+            const cy = -28 + (yn - 0.5) * 40;
+            const hh = 2 + s * 13;
+            // 石の柱をところどころ残す
+            const pil = hash2i(Math.floor(wx / 3) + 911, Math.floor(wz / 3) - 977);
+            if (!(s > 0.5 && pil < 0.025)) {
+              const bump = (fbm(wx * (1 / 12), wz * (1 / 12), 2, 2.0, 0.5) - 0.5) * 6 * s;
+              carve(cy - hh * 0.55 + bump, Math.min(cy + hh, surf - 8));
+            }
+          }
+
+          // 3) 峡谷(陸だけ)
+          if (!wet) {
+            const rv = fbm((wx - 12000) * (1 / 240), (wz + 12000) * (1 / 240), 3, 2.0, 0.5);
+            const rd = Math.abs(rv - 0.5);
+            const RW = 0.0038;
+            if (rd < RW) {
+              const rc = fbm((wx + 15000) * (1 / 420), (wz - 15000) * (1 / 420), 2, 2.0, 0.5);
+              if (rc < 0.42) {
+                const fadeR = Math.min(1, (0.42 - rc) / 0.06);
+                const depth = (24 + fbm(wx * (1 / 60), wz * (1 / 60), 2, 2.0, 0.5) * 26) * fadeR;
+                const top = surf + 1, bot = surf - depth;
+                for (let y = Math.max(LO, Math.ceil(bot)); y <= top; y++) {
+                  const tt = (y - bot) / Math.max(1, top - bot);  // 下 0 → 上 1
+                  if (rd < RW * fadeR * (0.25 + 0.75 * tt)) _caveCarveCell(chunk, chunkIndex(lx, y, lz), y);
+                }
               }
             }
-            break; // 1カラムに1つの溶岩だまり
           }
         }
+        if ((lz & 3) === 3) yield;
       }
-      yield;
 
-      // ===== 地下水たまり（中層 y=0 ~ 30） =====
+      // ===== 地下水たまり(中層 y=0〜30。洞窟の床に小さな水たまり) =====
       for (let lz = 0; lz < CHUNK_SIZE; lz++) {
         for (let lx = 0; lx < CHUNK_SIZE; lx++) {
           const wx = x0 + lx, wz = z0 + lz;
-          if (rand3(wx, 1, wz, 33301) >= 0.04) continue; // 4%のカラム
+          if (rand3(wx, 1, wz, 33301) >= 0.02) continue;
           for (let y = 0; y <= 30; y++) {
             const ci = chunkIndex(lx, y, lz);
             if (chunk[ci] !== 0) continue;
-            const belowI = chunkIndex(lx, y - 1, lz);
-            const below = chunk[belowI];
+            const below = chunk[chunkIndex(lx, y - 1, lz)];
             if (below === 0 || below === WATER_ID || below === LAVA_ID) continue;
             chunk[ci] = WATER_ID;
-            // 横に広げる
-            for (let sp = 0; sp < 4; sp++) {
-              const sx = lx + Math.floor(rand3(wx + sp, y, wz, 33401) * 3) - 1;
-              const sz = lz + Math.floor(rand3(wx, y + sp, wz, 33402) * 3) - 1;
-              if (sx < 0 || sx >= CHUNK_SIZE || sz < 0 || sz >= CHUNK_SIZE) continue;
-              const si = chunkIndex(sx, y, sz);
-              if (chunk[si] === 0) {
-                const sbi = chunkIndex(sx, y - 1, sz);
-                if (chunk[sbi] !== 0 && chunk[sbi] !== WATER_ID) chunk[si] = WATER_ID;
-              }
-            }
             break;
           }
         }
       }
       yield;
 
-      // ===== 地表溶岩だまり（低確率。半径≤4なので起点±1チャンクを評価すればシームなし）=====
+      // ===== 地表の溶岩だまり(低確率。半径≤4なので起点±1チャンクを評価すればシームなし)=====
       for (let dcx = -1; dcx <= 1; dcx++) {
         for (let dcz = -1; dcz <= 1; dcz++) {
           const scx = cx + dcx, scz = cz + dcz;
@@ -61846,22 +61569,20 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
           const surfH = getHeightAt(lpx, lpz);
           const biome = getBiomeTypeAt(lpx, lpz);
           if (surfH <= SEA_LEVEL + 2 || biome === 'ocean' || biome === 'ice_plains') continue;
-          const poolR = 2 + Math.floor(rand3(lseed, 72, 82) * 3); // 半径2-4
+          const poolR = 2 + Math.floor(rand3(lseed, 72, 82) * 3);
           for (let pz = -poolR; pz <= poolR; pz++) {
             for (let px = -poolR; px <= poolR; px++) {
-              if (px*px + pz*pz > poolR*poolR) continue;
+              if (px * px + pz * pz > poolR * poolR) continue;
               const pwx = lpx + px, pwz = lpz + pz;
               const plx = pwx - x0, plz = pwz - z0;
               if (plx < 0 || plx >= CHUNK_SIZE || plz < 0 || plz >= CHUNK_SIZE) continue;
               const ph = getHeightAt(pwx, pwz);
-              // くぼみに溶岩を入れる: 表面を1ブロック掘り、その下に溶岩(周囲より1段低い「池」になる)
               const py = ph - 2;
               if (py < -Y_OFFSET + 5 || py >= H - Y_OFFSET) continue;
-              // 溶岩の下が空洞だと宙に浮く。床が固体の時だけ置く
               const under = chunk[chunkIndex(plx, py - 1, plz)];
               if (under === 0 || under === WATER_ID || under === LAVA_ID) continue;
-              chunk[chunkIndex(plx, ph - 1, plz)] = 0;   // 表面を掘る
-              chunk[chunkIndex(plx, py, plz)] = LAVA_ID; // 溶岩
+              chunk[chunkIndex(plx, ph - 1, plz)] = 0;
+              chunk[chunkIndex(plx, py, plz)] = LAVA_ID;
             }
           }
         }
@@ -63194,139 +62915,74 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
     }
 
     function createPlayerMesh() {
+      // 【見た目の修正 2026-12】本家と同じ体の比率(頭8・胴12・脚12ピクセル=全高1.8ブロック)で、
+      // 首・肩・腰を支点にした部品にする(歩くと腕と脚が振れ、頭は上下を向く)。
+      // 上着の層(外側)は、スキンの正しい位置(頭 32,0 / 胴 16,32 / 右腕 40,32 / 左腕 48,48 / 右脚 0,32 / 左脚 0,48)から貼り、
+      // それぞれの部品と一緒に動く。以前は外側の層が全部違う場所を指していて、腕の外側は 0.375 浮いていた。
       const group = new THREE.Group();
-      const mat = new THREE.MeshLambertMaterial({ map: playerSkinTex, transparent: true, alphaTest: 0.5 });
-      const OUTER_SCALE = 1.12;
+      // 逆光で顔や腕が真っ黒にならないよう、スキン自身を少し光らせる(本家の人物も、どの向きからでも明るく見える)
+      const mat = new THREE.MeshLambertMaterial({ map: playerSkinTex, transparent: true, alphaTest: 0.5, emissive: 0xffffff, emissiveMap: playerSkinTex, emissiveIntensity: 0.38 });
+      const PX = 1.8 / 32;
+      const part = (w, h, d, uvx, uvy, ovx, ovy, pivot, center) => {
+        const pv = new THREE.Group();
+        pv.position.set(pivot[0] * PX, pivot[1] * PX, pivot[2] * PX);
+        const g = new THREE.BoxGeometry(w * PX, h * PX, d * PX);
+        mapUVs(g, uvx, uvy, w, h, d);
+        const inner = new THREE.Mesh(g, mat);
+        inner.position.set(center[0] * PX, center[1] * PX, center[2] * PX);
+        inner.userData.layer = 'inner';
+        pv.add(inner);
+        const go = new THREE.BoxGeometry((w + 1) * PX, (h + 1) * PX, (d + 1) * PX);
+        mapUVs(go, ovx, ovy, w, h, d);
+        const outer = new THREE.Mesh(go, mat);
+        outer.position.copy(inner.position);
+        outer.userData.layer = 'outer';
+        pv.add(outer);
+        group.add(pv);
+        return { pv, inner, outer };
+      };
+      // 向き: 体の前は -Z、+X が体の右
+      const head = part(8, 8, 8, 0, 8, 32, 8, [0, 24, 0], [0, 4, 0]);
+      const body = part(8, 12, 4, 16, 20, 16, 36, [0, 12, 0], [0, 6, 0]);
+      const rArm = part(4, 12, 4, 40, 20, 40, 36, [6, 22, 0], [0, -4, 0]);
+      const lArm = part(4, 12, 4, 32, 52, 48, 52, [-6, 22, 0], [0, -4, 0]);
+      const rLeg = part(4, 12, 4, 0, 20, 0, 36, [2, 12, 0], [0, -6, 0]);
+      const lLeg = part(4, 12, 4, 16, 52, 0, 52, [-2, 12, 0], [0, -6, 0]);
 
-      // Head
-      const headGeo = new THREE.BoxGeometry(0.5, 0.5, 0.5);
-      mapUVs(headGeo, 0, 8, 8, 8, 8);
-      const head = new THREE.Mesh(headGeo, mat);
-      head.position.y = 1.75;
-      head.userData.layer = 'inner';
-      group.add(head);
-
-      // Body
-      const bodyGeo = new THREE.BoxGeometry(0.5, 0.75, 0.25);
-      mapUVs(bodyGeo, 16, 20, 8, 12, 4);
-      const body = new THREE.Mesh(bodyGeo, mat);
-      body.position.y = 1.125;
-      body.userData.layer = 'inner';
-      group.add(body);
-
-      // Right Arm
-      const armGeo = new THREE.BoxGeometry(0.25, 0.75, 0.25);
-      mapUVs(armGeo, 40, 20, 4, 12, 4);
-      const rightArm = new THREE.Mesh(armGeo, mat);
-      rightArm.position.set(0.375, 0.75, 0);
-      rightArm.geometry.translate(0, -0.25, 0);
-      rightArm.position.y += 0.25;
-      rightArm.userData.layer = 'inner';
-      group.add(rightArm);
-
-      // Left Arm
-      const leftArmGeo = new THREE.BoxGeometry(0.25, 0.75, 0.25);
-      mapUVs(leftArmGeo, 32, 52, 4, 12, 4);
-      const leftArm = new THREE.Mesh(leftArmGeo, mat);
-      leftArm.position.set(-0.375, 0.75, 0);
-      leftArm.geometry.translate(0, -0.25, 0);
-      leftArm.position.y += 0.25;
-      leftArm.userData.layer = 'inner';
-      group.add(leftArm);
-      const legGeo = new THREE.BoxGeometry(0.25, 0.75, 0.25);
-      mapUVs(legGeo, 0, 20, 4, 12, 4);
-
-      const rightLeg = new THREE.Mesh(legGeo, mat);
-      rightLeg.position.set(0.125, 0.375, 0);
-      rightLeg.geometry.translate(0, -0.375, 0);
-      rightLeg.position.y += 0.375;
-      rightLeg.userData.layer = 'inner';
-      group.add(rightLeg);
-
-      // Left Leg (4x12x4 pixels)
-      const leftLegGeo = new THREE.BoxGeometry(0.25, 0.75, 0.25);
-      mapUVs(leftLegGeo, 16, 52, 4, 12, 4);
-
-      const leftLeg = new THREE.Mesh(leftLegGeo, mat);
-      leftLeg.position.set(-0.125, 0.375, 0);
-      leftLeg.geometry.translate(0, -0.375, 0);
-      leftLeg.position.y += 0.375;
-      leftLeg.userData.layer = 'inner';
-      group.add(leftLeg);
-
-      // === OUTER LAYER (外側) ===
-      // Head Outer (8x8x8 pixels, outer layer texture at y offset)
-      const headOuterGeo = new THREE.BoxGeometry(0.5 * OUTER_SCALE, 0.5 * OUTER_SCALE, 0.5 * OUTER_SCALE);
-      mapUVs(headOuterGeo, 0, 40, 8, 8, 8);
-      const headOuter = new THREE.Mesh(headOuterGeo, mat);
-      headOuter.position.y = 1.5 + 0.25;
-      headOuter.userData.layer = 'outer';
-      group.add(headOuter);
-
-      // Body Outer
-      const bodyOuterGeo = new THREE.BoxGeometry(0.5 * OUTER_SCALE, 0.75 * OUTER_SCALE, 0.25 * OUTER_SCALE);
-      mapUVs(bodyOuterGeo, 48, 8, 8, 12, 4);
-      const bodyOuter = new THREE.Mesh(bodyOuterGeo, mat);
-      bodyOuter.position.y = 0.75 + 0.375;
-      bodyOuter.userData.layer = 'outer';
-      group.add(bodyOuter);
-
-      // Right Arm Outer
-      const armOuterGeo = new THREE.BoxGeometry(0.25 * OUTER_SCALE, 0.75 * OUTER_SCALE, 0.25 * OUTER_SCALE);
-      mapUVs(armOuterGeo, 48, 8, 4, 12, 4);
-
-      const rightArmOuter = new THREE.Mesh(armOuterGeo, mat);
-      rightArmOuter.position.set(0.375, 0.75 + 0.375, 0);
-      rightArmOuter.geometry.translate(0, -0.25, 0);
-      rightArmOuter.position.y += 0.25;
-      rightArmOuter.userData.layer = 'outer';
-      group.add(rightArmOuter);
-
-      // Left Arm Outer
-      const leftArmOuterGeo = new THREE.BoxGeometry(0.25 * OUTER_SCALE, 0.75 * OUTER_SCALE, 0.25 * OUTER_SCALE);
-      mapUVs(leftArmOuterGeo, 48, 8, 4, 12, 4);
-
-      const leftArmOuter = new THREE.Mesh(leftArmOuterGeo, mat);
-      leftArmOuter.position.set(-0.375, 0.75 + 0.375, 0);
-      leftArmOuter.geometry.translate(0, -0.25, 0);
-      leftArmOuter.position.y += 0.25;
-      leftArmOuter.userData.layer = 'outer';
-      group.add(leftArmOuter);
-
-      // Right Leg Outer
-      const legOuterGeo = new THREE.BoxGeometry(0.25 * OUTER_SCALE, 0.75 * OUTER_SCALE, 0.25 * OUTER_SCALE);
-      mapUVs(legOuterGeo, 48, 8, 4, 12, 4);
-
-      const rightLegOuter = new THREE.Mesh(legOuterGeo, mat);
-      rightLegOuter.position.set(0.125, 0.375, 0);
-      rightLegOuter.geometry.translate(0, -0.375, 0);
-      rightLegOuter.position.y += 0.375;
-      rightLegOuter.userData.layer = 'outer';
-      group.add(rightLegOuter);
-
-      // Left Leg Outer
-      const leftLegOuterGeo = new THREE.BoxGeometry(0.25 * OUTER_SCALE, 0.75 * OUTER_SCALE, 0.25 * OUTER_SCALE);
-      mapUVs(leftLegOuterGeo, 48, 8, 4, 12, 4);
-
-      const leftLegOuter = new THREE.Mesh(leftLegOuterGeo, mat);
-      leftLegOuter.position.set(-0.125, 0.375, 0);
-      leftLegOuter.geometry.translate(0, -0.375, 0);
-      leftLegOuter.position.y += 0.375;
-      leftLegOuter.userData.layer = 'outer';
-      group.add(leftLegOuter);
-
-      // アイテム表示用グループ（右腕に装着）
+      // 手に持つ物(右手の先)
       const itemGroup = new THREE.Group();
-      itemGroup.position.set(0.375, 0.75, -0.3); // 右腕の先端付近
-      itemGroup.scale.set(0.5, 0.5, 0.5);
-      group.add(itemGroup);
+      itemGroup.position.set(0, -10 * PX, -2 * PX);
+      itemGroup.rotation.x = -0.35;
+      itemGroup.scale.set(0.6, 0.6, 0.6);
+      rArm.pv.add(itemGroup);
 
       group.userData = {
-        head, body, rightArm, leftArm, rightLeg, leftLeg,
-        headOuter, bodyOuter, rightArmOuter, leftArmOuter, rightLegOuter, leftLegOuter,
-        itemGroup // アイテム表示グループ
+        head: head.pv, body: body.pv, rightArm: rArm.pv, leftArm: lArm.pv, rightLeg: rLeg.pv, leftLeg: lLeg.pv,
+        headOuter: head.outer, bodyOuter: body.outer, rightArmOuter: rArm.outer, leftArmOuter: lArm.outer, rightLegOuter: rLeg.outer, leftLegOuter: lLeg.outer,
+        itemGroup
       };
       return group;
+    }
+    // 三人称のときの体の動き(歩く・頭の向き・腕を振る・しゃがむ)
+    function animatePlayerModel(dt) {
+      const ud = player.mesh && player.mesh.userData;
+      if (!ud || !ud.rightLeg) return;
+      const hs = Math.hypot(player.vel.x, player.vel.z);
+      player._walkPhase = (player._walkPhase || 0) + dt * Math.min(hs, 9) * 1.7;
+      const amp = Math.min(1, hs / 4.3) * 0.85;
+      const sw = Math.sin(player._walkPhase) * amp;
+      ud.rightLeg.rotation.x = sw;
+      ud.leftLeg.rotation.x = -sw;
+      let ra = -sw * 0.8, la = sw * 0.8;
+      if (typeof handSwing === "number" && handSwing > 0 && handSwing < 1) ra += Math.sin(handSwing * Math.PI) * 1.3;
+      ud.rightArm.rotation.x = ra;
+      ud.leftArm.rotation.x = la;
+      ud.rightArm.rotation.z = -0.05; ud.leftArm.rotation.z = 0.05;
+      ud.head.rotation.x = Math.max(-1.3, Math.min(1.3, player.pitch || 0));
+      const sneak = !!player.isSneaking;
+      ud.body.rotation.x = sneak ? -0.45 : 0;
+      ud.head.position.z = sneak ? -0.12 : 0;
+      ud.rightArm.position.z = ud.leftArm.position.z = sneak ? -0.12 : 0;
     }
 
     function createDefaultSkin() {
@@ -63597,6 +63253,81 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
     });
 
     /* ===== 【UI刷新 2026-12】ホームの背景: ゆっくり流れるブロックの風景(自作のテクスチャで描く) ===== */
+    /* ===== 【UI 2026-12】タイトルの文字を本当の立体にする =====
+       「MINICRAFT」を 7 段のドット文字にして、1 マス = 石のブロック 1 個で組み立てる(本家のタイトルと同じ考え方の自作)。
+       小さな 3D の画面(別のキャンバス)で、ゆっくり揺らして見せる。ホームが見えている間だけ描き、ゲームを始めたら止める。
+       WebGL が使えない環境では、これまでの文字(h1)のまま。 */
+    const _LOGO_FONT = {
+      M: ['10001', '11011', '10101', '10101', '10001', '10001', '10001'],
+      I: ['111', '010', '010', '010', '010', '010', '111'],
+      N: ['10001', '11001', '10101', '10011', '10001', '10001', '10001'],
+      C: ['01111', '10000', '10000', '10000', '10000', '10000', '01111'],
+      R: ['11110', '10001', '10001', '11110', '10100', '10010', '10001'],
+      A: ['01110', '10001', '10001', '11111', '10001', '10001', '10001'],
+      F: ['11111', '10000', '10000', '11110', '10000', '10000', '10000'],
+      T: ['11111', '00100', '00100', '00100', '00100', '00100', '00100'],
+    };
+    let _logo3d = null;
+    function _initLogo3D() {
+      if (_logo3d !== null) return _logo3d;
+      _logo3d = false;
+      try {
+        const wrap = document.querySelector('#panel .titleLogoWrap');
+        const h1 = wrap && wrap.querySelector('h1.mc-title');
+        if (!wrap || !h1) return false;
+        const cvs = document.createElement('canvas');
+        cvs.id = 'logo3d';
+        const r = new THREE.WebGLRenderer({ canvas: cvs, alpha: true, antialias: true, powerPreference: 'low-power' });
+        r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+        r.outputColorSpace = THREE.SRGBColorSpace;
+        const scene = new THREE.Scene();
+        const cam = new THREE.PerspectiveCamera(26, 4, 1, 400);
+        scene.add(new THREE.AmbientLight(0xffffff, 1.7));
+        const dl = new THREE.DirectionalLight(0xffffff, 2.1); dl.position.set(-0.6, 1.2, 1.4); scene.add(dl);
+        // ブロックの位置を集める
+        const word = 'MINICRAFT', cells = [];
+        let cx = 0;
+        for (const ch of word) {
+          const rows = _LOGO_FONT[ch];
+          for (let y = 0; y < 7; y++) for (let x = 0; x < rows[y].length; x++) if (rows[y][x] === '1') cells.push([cx + x, 6 - y]);
+          cx += rows[0].length + 1;
+        }
+        const W = cx - 1;
+        const stone = new THREE.CanvasTexture(createBlockCanvas(3, 0, 'all'));
+        stone.magFilter = THREE.NearestFilter; stone.minFilter = THREE.NearestFilter; stone.colorSpace = THREE.SRGBColorSpace;
+        const faceMat = new THREE.MeshLambertMaterial({ map: stone, color: 0xffffff });
+        const sideMat = new THREE.MeshLambertMaterial({ map: stone, color: 0x6e6e6e });
+        const geo = new THREE.BoxGeometry(1, 1, 1.6);
+        const mesh = new THREE.InstancedMesh(geo, [sideMat, sideMat, faceMat, sideMat, faceMat, sideMat], cells.length);
+        const m4 = new THREE.Matrix4();
+        cells.forEach(([x, y], i) => { m4.makeTranslation(x - (W - 1) / 2, y - 3, 0); mesh.setMatrixAt(i, m4); });
+        const g = new THREE.Group(); g.add(mesh); scene.add(g);
+        cam.position.set(0, -4, 62); cam.lookAt(0, 0, 0);
+        h1.style.display = 'none';
+        wrap.insertBefore(cvs, wrap.firstChild);
+        _logo3d = { r, scene, cam, g, cvs, W };
+      } catch (e) { console.warn('3D logo unavailable:', e); _logo3d = false; }
+      return _logo3d;
+    }
+    function _logo3dFrame(now) {
+      const L = _initLogo3D();
+      if (!L) return;
+      const w = Math.max(10, Math.round(L.cvs.clientWidth)), h = Math.max(10, Math.round(L.cvs.clientHeight));
+      if (L.cvs.width !== Math.round(w * L.r.getPixelRatio()) || L.cvs.height !== Math.round(h * L.r.getPixelRatio())) {
+        L.r.setSize(w, h, false);
+        L.cam.aspect = w / h;
+        // 文字の幅が画面の横幅に収まる距離にする
+        const fit = (L.W / 2 + 2) / Math.tan(THREE.MathUtils.degToRad(L.cam.fov / 2)) / L.cam.aspect;
+        L.cam.position.set(0, -5, Math.max(30, fit));
+        L.cam.lookAt(0, 0, 0);
+        L.cam.updateProjectionMatrix();
+      }
+      const t = now / 1000;
+      L.g.rotation.y = Math.sin(t * 0.6) * 0.16;
+      L.g.rotation.x = -0.12 + Math.sin(t * 0.45) * 0.04;
+      L.r.render(L.scene, L.cam);
+    }
+
     const _titleBgCanvas = $("titleBg");
     let _titleStripNear = null, _titleStripFar = null, _titleClouds = null, _titleBgLast = 0;
     function _titleTile(id, face) {
@@ -63697,6 +63428,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         const blockNear = Math.max(6, H / 26), blockFar = blockNear * 0.6;
         drawStrip(_titleStripFar, blockFar / 16, 4, H * 0.60 - 9.2 * blockFar, 'rgba(160,195,235,0.5)');
         drawStrip(_titleStripNear, blockNear / 16, 10, H * 0.72 - 9.2 * blockNear, null);
+        _logo3dFrame(now);
       } catch (e) { }
     }
     requestAnimationFrame(_titleBgFrame);
@@ -63727,7 +63459,16 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         // 三人称
         if (player.mesh) player.mesh.visible = true;
 
-        const dist = 4.0;
+        let dist = 4.0;
+        {
+          const dir0 = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(player.pitch, player.yaw, 0, 'YXZ'));
+          const sgn = (cameraMode === 1) ? -1 : 1;
+          for (let tt = 0.3; tt <= 4.0; tt += 0.1) {
+            const px = player.pos.x + dir0.x * tt * sgn, py2 = target.y + dir0.y * tt * sgn, pz = player.pos.z + dir0.z * tt * sgn;
+            const b = getBlock(Math.floor(px), Math.floor(py2), Math.floor(pz));
+            if (b && isSolid(b)) { dist = Math.max(0.3, tt - 0.25); break; }
+          }
+        }
         // カメラの向きベクトル（一人称と同じ）
         const camDir = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(player.pitch, player.yaw, 0, 'YXZ'));
 
@@ -64770,7 +64511,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
       const def = getBlockDefById(blockId);
       const name = String((def && def.name) || '').toLowerCase();
       if (blockId === TORCH_ID || blockId === 103 || blockId === COCOA_POD_ID) return 'flat';
-      if (CROP_STYLE_IDS.includes(blockId) || SMALL_BOX_GEO[blockId] || DOOR_IDS.has(blockId)) return 'flat';
+      if (CROP_STYLE_IDS.includes(blockId) || SMALL_BOX_GEO[blockId] || PROP_MODELS[blockId] || DOOR_IDS.has(blockId)) return 'flat';
       if (blockId === BED_ID) return 'bed';
       if (SLAB_IDS.has(blockId)) return 'slab';
       if (STAIR_IDS.has(blockId)) return 'stairs';
@@ -68084,7 +67825,73 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
     brewingStandGeo.clearGroups();
     brewingStandGeo.addGroup(0,6,0); brewingStandGeo.addGroup(6,6,1); brewingStandGeo.addGroup(12,6,2);
     brewingStandGeo.addGroup(18,6,3); brewingStandGeo.addGroup(24,6,4); brewingStandGeo.addGroup(30,6,5);
-    const SMALL_BOX_GEO = { 249: brewingStandGeo, 264: endRodGeo, 309: soulLanternGeo, 310: candleGeo, 620: soulLanternGeo };
+    // 【見た目の修正 2026-12】醸造台・エンドロッド・ランタン・ろうそくは、下の PROP_MODELS(小さな箱の組み合わせ)で立体に描く。
+    // ここは空にしておく(以前の 1 個の箱の形の定義は残す)。
+    const SMALL_BOX_GEO = {};
+    /* ===== 【見た目 2026-12】小物を「小さな箱の組み合わせ」で立体にする(本家の小物と同じ作り方。glb は使わない・自作) =====
+       座標は 1 ブロック = 16 として [x0,y0,z0, x1,y1,z1]。部品ごとに色(とドット模様)を持ち、光る部品は暗い所でも明るい。 */
+    const _propNoiseTex = (() => {
+      const c = document.createElement('canvas'); c.width = c.height = 16;
+      const g = c.getContext('2d');
+      let s = 4242;
+      const rnd = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const v = 200 + Math.floor(rnd() * 55); g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x, y, 1, 1); }
+      const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    })();
+    const _propMatCache = new Map();
+    function _propMat(key) {
+      if (_propMatCache.has(key)) return _propMatCache.get(key);
+      const P = {
+        iron:     { c: 0x3c3c44 },
+        ironHi:   { c: 0x5a5a66 },
+        glow:     { c: 0xffd25a, glow: true },
+        soulGlow: { c: 0x6adcff, glow: true },
+        wax:      { c: 0xefe6c8 },
+        wick:     { c: 0x2e2218 },
+        flame:    { c: 0xffb13a, glow: true },
+        rod:      { c: 0xf6f2ea, glow: true },
+        rodBase:  { c: 0xd2c6d6 },
+        stone:    { c: 0x5a5258 },
+        gold:     { c: 0xe8a01e },
+        glass:    { c: 0xbfdcee },
+        potion:   { c: 0x3f76e4 },
+      }[key] || { c: 0xff00ff };
+      const m = P.glow
+        ? new THREE.MeshBasicMaterial({ color: P.c })
+        : new THREE.MeshLambertMaterial({ color: P.c, map: _propNoiseTex });
+      _propMatCache.set(key, m);
+      return m;
+    }
+    const _LANTERN = (glow) => [
+      [[5, 0, 5, 11, 1, 11], 'iron'], [[5, 6, 5, 11, 7, 11], 'iron'],
+      [[5, 1, 5, 6, 6, 6], 'ironHi'], [[10, 1, 5, 11, 6, 6], 'ironHi'], [[5, 1, 10, 6, 6, 11], 'ironHi'], [[10, 1, 10, 11, 6, 11], 'ironHi'],
+      [[5.6, 1, 5.6, 10.4, 6, 10.4], glow],
+      [[6, 7, 6, 10, 9, 10], 'iron'],
+      [[7, 9, 7.6, 9, 11, 8.4], 'ironHi'],
+    ];
+    const PROP_MODELS = {
+      620: _LANTERN('glow'),          // ランタン
+      309: _LANTERN('soulGlow'),      // ソウルランタン
+      310: [[[7, 0, 7, 9, 6, 9], 'wax'], [[7.6, 6, 7.6, 8.4, 7, 8.4], 'wick'], [[7.4, 7, 7.4, 8.6, 9, 8.6], 'flame']],   // ろうそく
+      264: [[[6, 0, 6, 10, 1, 10], 'rodBase'], [[7, 1, 7, 9, 16, 9], 'rod']],                                              // エンドロッド
+      249: [                                                                                                                 // 醸造台
+        [[2, 0, 2, 14, 2, 14], 'stone'], [[7, 2, 7, 9, 14, 9], 'gold'],
+        [[9, 11, 7.5, 13, 12, 8.5], 'gold'], [[3, 11, 7.5, 7, 12, 8.5], 'gold'], [[7.5, 11, 9, 8.5, 12, 13], 'gold'],
+        [[11.5, 2, 6.5, 14.5, 7, 9.5], 'glass'], [[1.5, 2, 6.5, 4.5, 7, 9.5], 'glass'], [[6.5, 2, 11.5, 9.5, 7, 14.5], 'glass'],
+        [[12, 2, 7, 14, 4, 9], 'potion'], [[2, 2, 7, 4, 4, 9], 'potion'], [[7, 2, 12, 9, 4, 14], 'potion'],
+      ],
+    };
+    const _propGeoCache = new Map();
+    function _propGeo(b) {
+      const k = b.join(',');
+      if (_propGeoCache.has(k)) return _propGeoCache.get(k);
+      const g = new THREE.BoxGeometry((b[3] - b[0]) / 16, (b[4] - b[1]) / 16, (b[5] - b[2]) / 16);
+      _propGeoCache.set(k, g);
+      return g;
+    }
+
+
     const SMALL_BOX_Y_OFFSET = { 249: 0.375, 264: 0.5, 309: 0.25, 310: 0.2, 620: 0.25 };
 
     // 松明：棒＋炎（棒は不透明、炎はクロス平面）
@@ -69646,6 +69453,126 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
       return _scanOut;
     }
 
+    /* ===== 【軽量化・明るさ 2026-12】ブロックの面を「1枚の大きなテクスチャ(アトラス)」で描く =====
+       以前: 区画(32×32)ごとに、ブロックの種類×色違いの数だけメッシュがあり、描画の命令が何百回にもなっていた。
+       いま: 普通のブロックの面は、区画ごとに 1 つのメッシュにまとめる(テクスチャは 16×16 のマスを並べた 2048×2048 の 1 枚)。
+       さらに頂点ごとに明るさを付ける:
+         ・角の陰影(AO): 面の前の 3 マス(横・縦・斜め)がふさがっているほど角を暗く → 立体感が出る
+         ・空の光: 面の前のマスが、その列でいちばん上のふさがったブロックより下なら暗く → 洞窟の中は暗く、外は明るい
+       (Bloxd の描画の考え方を参考にした自作の実装。公式のコードは使っていない) */
+    const ATLAS_SIZE = 2048, ATLAS_TILE = 16, ATLAS_COLS = ATLAS_SIZE / ATLAS_TILE;
+    const _atlasCanvas = document.createElement('canvas');
+    _atlasCanvas.width = _atlasCanvas.height = ATLAS_SIZE;
+    const _atlasCtx = _atlasCanvas.getContext('2d');
+    _atlasCtx.imageSmoothingEnabled = false;
+    const _atlasTex = new THREE.CanvasTexture(_atlasCanvas);
+    _atlasTex.magFilter = THREE.NearestFilter;
+    _atlasTex.minFilter = THREE.NearestFilter;
+    _atlasTex.generateMipmaps = false;
+    _atlasTex.colorSpace = THREE.SRGBColorSpace;
+    const _atlasMat = new THREE.MeshLambertMaterial({ map: _atlasTex, vertexColors: true });
+    const _atlasTileOf = new Map();   // テクスチャの canvas → マスの番号
+    let _atlasNext = 0, _atlasDirty = false;
+    function _atlasTileFor(img) {
+      let t = _atlasTileOf.get(img);
+      if (t !== undefined) return t;
+      if (_atlasNext >= ATLAS_COLS * ATLAS_COLS) return -1; // いっぱい(この時は従来の描き方に戻す)
+      t = _atlasNext++;
+      const px = (t % ATLAS_COLS) * ATLAS_TILE, py = Math.floor(t / ATLAS_COLS) * ATLAS_TILE;
+      _atlasCtx.clearRect(px, py, ATLAS_TILE, ATLAS_TILE);
+      _atlasCtx.drawImage(img, 0, 0, img.width, img.height, px, py, ATLAS_TILE, ATLAS_TILE);
+      _atlasTileOf.set(img, t);
+      _atlasDirty = true;
+      return t;
+    }
+    // アトラスで描けるマテリアルか(白い色・不透明・光らない Lambert の絵だけ)
+    const _atlasOkCache = new WeakMap();
+    function _atlasOkMat(m) {
+      if (!m) return false;
+      if (_atlasOkCache.has(m)) return _atlasOkCache.get(m);
+      const img = m.map && m.map.image;
+      const ok = !!(m.isMeshLambertMaterial && img && img.width >= 16 && !m.transparent && !(m.alphaTest > 0) &&
+        (!m.color || (m.color.r === 1 && m.color.g === 1 && m.color.b === 1)) &&
+        (!m.emissive || (m.emissive.r === 0 && m.emissive.g === 0 && m.emissive.b === 0)) && m.side !== THREE.DoubleSide);
+      _atlasOkCache.set(m, ok);
+      return ok;
+    }
+    function _atlasOkBlock(mat) {
+      if (Array.isArray(mat)) { if (mat.length !== 6) return false; for (const m of mat) if (!_atlasOkMat(m)) return false; return true; }
+      return _atlasOkMat(mat);
+    }
+    const _AO_LEVEL = [0.50, 0.66, 0.82, 1.0];
+    const _SKY_DARK = 0.42;  // 空が見えない場所(洞窟など)の明るさ
+    // list: [{ bt, mat }]。getB(lx,y,lz): 隣の区画も含めてブロックを返す。occ(id): 光をさえぎるか
+    function buildAtlasRegionMesh(list, getB, cs, colTop) {
+      let total = 0;
+      for (const it of list) for (let d = 0; d < 6; d++) total += it.bt.faces[d].length;
+      if (!total) return null;
+      const pos = new Float32Array(total * 12), nor = new Float32Array(total * 12), col = new Float32Array(total * 12);
+      const uv = new Float32Array(total * 8), idx = new Uint32Array(total * 6);
+      const occ = (lx, y, lz) => { const n = getB(lx, y, lz); return n !== 0 && !faceVisibleSolid(3, n) ? 1 : 0; };
+      const skyAt = (lx, y, lz) => {
+        if (lx < 0 || lz < 0 || lx >= cs || lz >= cs) return 1;   // 区画の外は明るい扱い(境目で暗い筋が出ないように)
+        return y > colTop[lz * cs + lx] ? 1 : _SKY_DARK;
+      };
+      const eps = 0.0004;
+      let f = 0;
+      for (const it of list) {
+        const mats = Array.isArray(it.mat) ? it.mat : null;
+        for (let d = 0; d < 6; d++) {
+          const listd = it.bt.faces[d];
+          if (!listd.length) continue;
+          const m = mats ? mats[d] : it.mat;
+          const tile = Math.max(0, _atlasTileFor(m.map.image));
+          const u0 = ((tile % ATLAS_COLS) * ATLAS_TILE) / ATLAS_SIZE + eps, u1 = ((tile % ATLAS_COLS) * ATLAS_TILE + ATLAS_TILE) / ATLAS_SIZE - eps;
+          const vt = 1 - (Math.floor(tile / ATLAS_COLS) * ATLAS_TILE) / ATLAS_SIZE - eps, vb = 1 - (Math.floor(tile / ATLAS_COLS) * ATLAS_TILE + ATLAS_TILE) / ATLAS_SIZE + eps;
+          const def = FACE_DEFS[d], N = def.n, U = def.u, V = def.v;
+          for (let k = 0; k < listd.length; k++, f++) {
+            const p = listd[k];
+            const lx = p % cs, lz = ((p / cs) | 0) % cs, ly = ((p / (cs * cs)) | 0) - Y_OFFSET;
+            const fx = lx + N[0], fy = ly + N[1], fz = lz + N[2];   // 面の前のマス
+            const sky = skyAt(fx, fy, fz);
+            const cx = lx + 0.5 + 0.5 * N[0], cy = ly + 0.5 + 0.5 * N[1], cz = lz + 0.5 + 0.5 * N[2];
+            const ao = [0, 0, 0, 0];
+            for (let c = 0; c < 4; c++) {
+              const u = (c === 1 || c === 2) ? 1 : 0, v = (c >= 2) ? 1 : 0;
+              const su = u ? 1 : -1, sv = v ? 1 : -1;
+              const s1 = occ(fx + su * U[0], fy + su * U[1], fz + su * U[2]);
+              const s2 = occ(fx + sv * V[0], fy + sv * V[1], fz + sv * V[2]);
+              const s3 = occ(fx + su * U[0] + sv * V[0], fy + su * U[1] + sv * V[1], fz + su * U[2] + sv * V[2]);
+              ao[c] = (s1 && s2) ? 0 : 3 - (s1 + s2 + s3);
+              const o = f * 12 + c * 3;
+              pos[o]     = cx + (u - 0.5) * U[0] + (v - 0.5) * V[0];
+              pos[o + 1] = cy + (u - 0.5) * U[1] + (v - 0.5) * V[1];
+              pos[o + 2] = cz + (u - 0.5) * U[2] + (v - 0.5) * V[2];
+              nor[o] = N[0]; nor[o + 1] = N[1]; nor[o + 2] = N[2];
+              const br = _AO_LEVEL[ao[c]] * sky;
+              col[o] = br; col[o + 1] = br; col[o + 2] = br;
+              uv[f * 8 + c * 2] = u ? u1 : u0; uv[f * 8 + c * 2 + 1] = v ? vt : vb;
+            }
+            const vi = f * 4, ii = f * 6;
+            // 暗い角どうしを結ぶ向きに三角形を分ける(陰影が斜めに流れて見えないように)
+            if (ao[0] + ao[2] >= ao[1] + ao[3]) {
+              idx[ii] = vi; idx[ii + 1] = vi + 1; idx[ii + 2] = vi + 2; idx[ii + 3] = vi; idx[ii + 4] = vi + 2; idx[ii + 5] = vi + 3;
+            } else {
+              idx[ii] = vi + 1; idx[ii + 1] = vi + 2; idx[ii + 2] = vi + 3; idx[ii + 3] = vi + 1; idx[ii + 4] = vi + 3; idx[ii + 5] = vi;
+            }
+          }
+        }
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+      geo.setIndex(new THREE.BufferAttribute(idx, 1));
+      const mesh = new THREE.Mesh(geo, _atlasMat);
+      mesh.frustumCulled = false;
+      mesh.dispose = () => geo.dispose();
+      if (_atlasDirty) { _atlasTex.needsUpdate = true; _atlasDirty = false; }
+      return mesh;
+    }
+
     let _regSpecialTbl = null; // Region.rebuild 用: 特殊描画ブロックのID表(初回に作る)
     class Region {
       constructor(rx, rz) {
@@ -69721,6 +69648,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         let bedFootCount = 0;
         const slabCounts = new Map();
         const smallBoxCounts = new Map(); // エンドロッド/ソウルランタン/キャンドルなど
+        const propCounts = new Map();     // 箱の組み合わせの小物(ランタン・ろうそく・エンドロッド・醸造台)
         const stairCounts = new Map();  // blockId → { bot: count, top: count }
         const fenceCounts = { post: new Map(), px: 0, nx: 0, pz: 0, nz: 0, wallPx: 0, wallNx: 0, wallPz: 0, wallNz: 0 };
         const trapdoorCounts = new Map();  // blockId → { closed: n, open: n }
@@ -69729,7 +69657,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         if (_regSpecialTbl === null) {
           _regSpecialTbl = new Uint8Array(65536);
           const sp = [WATER_ID, LAVA_ID, TORCH_ID, 103, 107, BED_ID, ...CROP_STYLE_IDS,
-            ...Object.keys(SMALL_BOX_GEO).map(Number),
+            ...Object.keys(SMALL_BOX_GEO).map(Number), ...Object.keys(PROP_MODELS).map(Number),
             ...SLAB_IDS, ...FENCE_IDS, ...STAIR_IDS, ...TRAP_IDS, ...DOOR_IDS];
           for (const id of sp) _regSpecialTbl[id & 0xffff] = 1;
         }
@@ -69827,6 +69755,10 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
                 smallBoxCounts.set(t, (smallBoxCounts.get(t) || 0) + 1);
                 continue;
               }
+              if (PROP_MODELS[t]) {
+                propCounts.set(t, (propCounts.get(t) || 0) + 1);
+                continue;
+              }
               if (t === BED_ID) {
                 const meta = getMetadata(x, y, z) ?? 0;
                 if ((meta & 1) === 1) bedHeadCount++; else bedFootCount++;
@@ -69891,13 +69823,29 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
           solidMeshes.set(key, m);
         }
 
+        const _atlasList = [];
         for (const [key, bt] of faceBatches) {
           const blockId = key & 0xffff, v = key >> 16;
           const mat = getMaterialFor(blockId, v);
+          if (_atlasOkBlock(mat)) { _atlasList.push({ bt, mat }); continue; } // 普通のブロックは下でまとめて1つのメッシュに
           const fm = buildFaceMesh(bt, mat, Array.isArray(mat), _CS);
           fm.userData = { blockId, v, faceMesh: true };
           this.group.add(fm);
           this.meshes.push(fm);
+        }
+        if (_atlasList.length) {
+          // 列ごとの「光をさえぎるいちばん上のブロック」の高さ(空の光の計算に使う)
+          const colTop = new Int16Array(_CS * _CS).fill(-9999);
+          if (_myC) {
+            for (let cz2 = 0; cz2 < _CS; cz2++) for (let cx2 = 0; cx2 < _CS; cx2++) {
+              for (let yy = _rebuildMaxY - 1; yy >= -Y_OFFSET; yy--) {
+                const id = _myC[((yy + Y_OFFSET) * _CS + cz2) * _CS + cx2];
+                if (id !== 0 && !faceVisibleSolid(3, id)) { colTop[cz2 * _CS + cx2] = yy; break; }
+              }
+            }
+          }
+          const am = buildAtlasRegionMesh(_atlasList, _getB, _CS, colTop);
+          if (am) { am.userData = { atlasMesh: true }; this.group.add(am); this.meshes.push(am); }
         }
 
         const waterMeshes = new Map();
@@ -70052,6 +70000,18 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
           m.count = 0; m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true;
           m.userData = { blockId: bid, v: 0, special: 'smallBox' };
           this.group.add(m); this.meshes.push(m); smallBoxMeshMap.set(bid, m);
+        }
+        // ===== 箱の組み合わせの小物 =====
+        const propMeshMap = new Map(); // blockId → [部品ごとのメッシュ]
+        for (const [bid, cnt] of propCounts) {
+          const list = [];
+          for (const [box, mk] of PROP_MODELS[bid]) {
+            const m = new THREE.InstancedMesh(_propGeo(box), _propMat(mk), cnt + 8);
+            m.count = 0; m.frustumCulled = false; m.castShadow = false; m.receiveShadow = false;
+            m.userData = { blockId: bid, special: 'prop', box };
+            this.group.add(m); this.meshes.push(m); list.push(m);
+          }
+          propMeshMap.set(bid, list);
         }
         // ===== フェンス/壁メッシュ =====
         const fencePostMeshMap = new Map();
@@ -70275,6 +70235,18 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
                   dummy.scale.set(1, CROP_STYLE_FULLHEIGHT_IDS.has(t) ? 1.12 : 1, 1);
                   dummy.updateMatrix();
                   cropB.setMatrixAt(cropB.count++, dummy.matrix);
+                }
+                continue;
+              }
+              if (PROP_MODELS[t] && propMeshMap.size > 0) {
+                const list = propMeshMap.get(t);
+                if (list) {
+                  for (const m of list) {
+                    const b = m.userData.box;
+                    dummy.position.set(x - x0 + (b[0] + b[3]) / 32, y + (b[1] + b[4]) / 32, z - z0 + (b[2] + b[5]) / 32);
+                    dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
+                    m.setMatrixAt(m.count++, dummy.matrix);
+                  }
                 }
                 continue;
               }
@@ -80458,7 +80430,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
 
       // ---- 画面全体の暗さオーバーレイ（ターゲット値を設定、補間は毎フレーム）----
       {
-        let darkness = Math.pow(1 - exposure, 1.3) * 0.85 + (isNight ? 0.10 : 0.0);
+        let darkness = Math.pow(1 - exposure, 1.3) * 0.5 + (isNight ? 0.10 : 0.0); // 洞窟の暗さは面ごとの空の光でも付くので、画面全体を暗くするのは控えめに
 
         // 松明による距離ベースの削減
         const torchReduction = heldBoost * 0.72
@@ -80468,6 +80440,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
 
         const minDark = (exposure < 0.1 && torchBoost > 0.5) ? 0.04 : 0.0;
         _darknessTarget = Math.min(0.85, Math.max(minDark, darkness));
+        if (player.effects && player.effects.night_vision) _darknessTarget = 0; // 暗視: 暗さを消す
       }
     }
 
@@ -81871,7 +81844,8 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
       if (player.mesh) {
         // 描画上のプレイヤーは常に (0, y, 0) 相対なら (0, py, 0)
         player.mesh.position.set(0, player.pos.y, 0);
-        player.mesh.rotation.y = player.yaw + Math.PI;
+        player.mesh.rotation.y = player.yaw; // 体の前(-Z)を、見ている向きにそろえる(以前は +PI で後ろ向きだった)
+        if (cameraMode !== 0) animatePlayerModel(dt);
         const heldId = hotbarSlots[selectedSlot];
         const itemGroup = player.mesh.userData.itemGroup;
         if (itemGroup) {
