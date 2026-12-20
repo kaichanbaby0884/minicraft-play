@@ -78867,10 +78867,20 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
               ev.dataTransfer.setData('text/plain', JSON.stringify({ from: 'creative', blockId: it.blockId }));
               ev.dataTransfer.effectAllowed = 'copy';
             });
-            cell.addEventListener('click', () => {
+            cell.addEventListener('click', (ev) => {
               if (GAME_MODE !== 'creative') return;
-              hotbarSlotState[selectedSlot] = { blockId: it.blockId, count: Infinity };
-              syncInventoryFromSlots(); updateInventoryGrid();
+              // Shift+クリック: ホットバーの空いている最初のスロットに入れる(選んでいるスロットを上書きしない)。
+              // 空きがなければ、選んでいるスロットに入れる。普通のクリックは今まで通り、選んでいるスロットに入れる。
+              let target = selectedSlot;
+              if (ev && ev.shiftKey) {
+                const empty = hotbarSlotState.findIndex(s => !s || !s.blockId);
+                if (empty >= 0) target = empty;
+              }
+              hotbarSlotState[target] = { blockId: it.blockId, count: Infinity };
+              syncInventoryFromSlots();
+              if (target === selectedSlot) selectSlot(selectedSlot); // 手に持つ物・ホットバーの絵を、スロットを切り替えなくても更新する
+              else updateHotbarUI();
+              updateInventoryGrid();
             });
             creativeGrid.appendChild(cell);
           }
@@ -79052,6 +79062,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
 
             syncHotbarIds();
             updateHotbarCounts();
+            selectSlot(selectedSlot); // 選んでいるスロットが変わったとき、手に持つ物も更新する
             updateInventoryGrid();
           } catch (e) { }
         });
