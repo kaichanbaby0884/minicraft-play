@@ -59453,7 +59453,9 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
       if (biome.name === "desert") lakeThreshold += 0.10;
       else if (biome.name === "swamp") lakeThreshold -= 0.06;
       const lakeDepth = Math.max(0, lakeSignal - lakeThreshold);
-      const lakeMask = clamp01(lakeDepth / 0.18);
+      // 2026-12: 山地(mountNoise が高い所)では池を出さない(山の斜面に水たまりができるのを防ぐ)
+      const _mtW = smoothstep(clamp01_2((biome.mountNoise - 0.55) / 0.14));
+      const lakeMask = clamp01(lakeDepth / 0.18) * (1 - _mtW);
 
       // 大陸性ノイズ: 超低周波で大陸と海を二分
       const contNoise = fbm((x + 8200) * tp.oceanF, (z + 8200) * tp.oceanF, 4, 2.0, 0.52);
@@ -59473,8 +59475,11 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
       const f1 = 0.008 + hash2i(1111, 2222) * 0.004; // さらに周波数を下げて、よりなだらかに
       const f2 = 0.003 + hash2i(3333, 4444) * 0.003; // さらに周波数を下げて、よりなだらかに
 
-      let n1 = fbm((x + 100) * f1, (z + 100) * f1, 5, 2.0, 0.52);
-      let n2 = fbm((x + 500) * f2, (z + 500) * f2, 4, 2.1, 0.56);
+      // 2026-12: 高さを引く座標を低周波ノイズで少しゆがめる(丸いこぶ状でなく、不規則に伸びた形になる)
+      const _wx = x + (fbm((x + 3100) * 0.011, (z + 3100) * 0.011, 2, 2.0, 0.5) - 0.5) * 44;
+      const _wz = z + (fbm((x - 2700) * 0.011, (z - 2700) * 0.011, 2, 2.0, 0.5) - 0.5) * 44;
+      let n1 = fbm((_wx + 100) * f1, (_wz + 100) * f1, 5, 2.0, 0.52);
+      let n2 = fbm((_wx + 500) * f2, (_wz + 500) * f2, 4, 2.1, 0.56);
 
       // 平原バイオームの起伏抑制を、バイオーム境界で滑らかにブレンドする（崖生成バグの修正）
       const { temp, moist } = biomeInfo;
@@ -59522,7 +59527,18 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
       const plainMask = fbm((x + 2222) * 0.012, (z + 2222) * 0.012, 2, 2.0, 0.5);
       const mountainMul = (plainMask > 0.58) ? (1.0 - (plainMask - 0.58) * 1.3) : 1.0;
 
-      let height = tp.base + n1 * tp.hillAmp + n2 * tp.mountainAmp * mountainMul - riverCarve - lakeCarve - oceanCarve + biomeLift;
+      // 2026-12: 山地の尾根。fbm が 0.5 になる線に沿って高くなる(= つながった稜線)。山地の度合い(mountNoise)でなめらかに効く。
+      let ridgeLift = 0;
+      {
+        const mtW = smoothstep(clamp01_2((biomeInfo.mountNoise - 0.55) / 0.14));
+        if (mtW > 0.001) {
+          const rr = fbm((_wx + 5100) * 0.007, (_wz + 5100) * 0.007, 4, 2.0, 0.5);
+          const ridge = 1 - Math.abs(rr * 2 - 1);
+          const fine = fbm((_wx - 900) * 0.03, (_wz - 900) * 0.03, 2, 2.0, 0.5) - 0.5; // 稜線のギザギザ
+          ridgeLift = mtW * (Math.pow(ridge, 2.3) * 62 + 4 + fine * 10 * ridge);
+        }
+      }
+      let height = tp.base + n1 * tp.hillAmp + n2 * tp.mountainAmp * mountainMul - riverCarve - lakeCarve - oceanCarve + biomeLift + ridgeLift;
 
       // mesa/jungle の高さ加算は、name(離散値)で ON/OFF するとバイオーム境界で
       // 一瞬で加算が消えて崖になるため、判定に使った各ノイズをsmoothstepでブレンドして
@@ -65520,7 +65536,8 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
     function _pxShade(hex, f) { // f>0 明るく, f<0 暗く
       const n = parseInt(hex.slice(1), 16);
       let r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
-      if (f >= 0) { r += (255 - r) * f; g += (255 - g) * f; b += (255 - b) * f; } else { r *= 1 + f; g *= 1 + f; b *= 1 + f; }
+      // 2026-12: 色相ずらし。影は青紫寄り(赤を少し多めに減らし、青は減らしすぎない)、光は黄色寄り(青の明るくなり方を弱める)にして、単なる白黒の明暗より絵らしく見せる
+      if (f >= 0) { r += (255 - r) * f; g += (255 - g) * f * 0.97; b += (255 - b) * f * 0.84; } else { const k = 1 + f; r *= k * (1 + f * 0.10); g *= k; b *= k * (1 - f * 0.12); }
       const h = (v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0');
       return '#' + h(r) + h(g) + h(b);
     }
@@ -65986,6 +66003,16 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         }
         return p;
       };
+      const _purpurTile = () => {
+        const base = '#a872a8';
+        for (let ty = 0; ty < 2; ty++) for (let tx = 0; tx < 2; tx++) {
+          const f = (rnd() - 0.5) * 0.14, x0 = tx * 8, y0 = ty * 8;
+          R(x0, y0, x0 + 7, y0 + 7, sh(base, f));
+          R(x0, y0, x0 + 7, y0, sh(base, f + 0.16)); R(x0, y0, x0, y0 + 7, sh(base, f + 0.1));   // 左上は明るく
+          R(x0, y0 + 7, x0 + 7, y0 + 7, sh(base, f - 0.3)); R(x0 + 7, y0, x0 + 7, y0 + 7, sh(base, f - 0.24)); // 右下は暗く
+          for (let k = 0; k < 6; k++) P(x0 + 1 + Math.floor(rnd() * 6), y0 + 1 + Math.floor(rnd() * 6), rnd() < 0.5 ? sh(base, f + 0.2) : sh(base, f - 0.16));
+        }
+      };
       const logSide = (c) => {
         const p = pal(c);
         for (let x = 0; x < N; x++) {
@@ -66081,7 +66108,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         else if (w || has('oak') || has('gate')) { planks(matC, 4); if (has('door')) { const p = pal(matC); R(2, 2, 13, 13, null); planks(matC, 4); R(0, 0, 15, 0, p.D); R(0, 15, 15, 15, p.D); R(0, 0, 0, 15, p.D); R(15, 0, 15, 15, p.D); R(3, 3, 12, 3, p.D); R(3, 7, 12, 7, p.D); R(3, 11, 12, 11, p.D); } else if (has('trapdoor')) { const p = pal(matC); R(0, 0, 15, 0, p.D); R(0, 15, 15, 15, p.D); R(0, 0, 0, 15, p.D); R(15, 0, 15, 15, p.D); R(7, 0, 8, 15, p.d); R(0, 7, 15, 8, p.d); } }
         else if (has('cobble')) voronoi('#7a7a80', 9, -0.5, 0.2, true);
         else if (has('stone brick')) bricks('#7e7e84', '#4c4c52');
-        else if (has('purpur')) { handled = false; }
+        else if (has('purpur')) { _purpurTile(); }
         else blotch('#8a8a90', 4, 0.36, 0.64);
       }
       else if (blockId === 9) { const p = speckle('#f4f8ff', 0.0, 0.0, 0.0); for (let k = 0; k < 36; k++) P(Math.floor(rnd() * 16), Math.floor(rnd() * 16), rnd() < 0.7 ? '#dfe8f6' : '#c8d6ec'); for (let k = 0; k < 5; k++) P(Math.floor(rnd() * 16), Math.floor(rnd() * 16), '#ffffff'); }
@@ -66569,6 +66596,42 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
       }
       else if (has('propagule')) { R(7, 4, 8, 15, '#8a4a2a'); R(7, 4, 7, 15, '#a86a3a'); C(8, 3, 2.4, '#4a7a2a'); P(8, 1, '#5a8a34'); R(5, 6, 6, 8, '#6a3a1e'); }
       else if (has('grass') || has('fern')) { for (const x of [3, 6, 9, 12]) { const h = 4 + Math.floor(rnd() * 7); for (let y = 15; y > 15 - h; y--) P(x + ((15 - y) % 3 === 2 ? 1 : 0), y, y % 2 ? '#3e8a30' : '#52a63e'); } }
+      else if (blockId === 260) { _purpurTile(); }
+      else if (has('cut copper')) {
+        // 切り込み入りの銅: 8×8 の銅板が2×2。板ごとに明るさを変え、継ぎ目は暗く、板の左上に光
+        const base = baseHex; const p = pal(base);
+        for (let ty = 0; ty < 2; ty++) for (let tx = 0; tx < 2; tx++) {
+          const f = (rnd() - 0.5) * 0.1, x0 = tx * 8, y0 = ty * 8;
+          R(x0, y0, x0 + 7, y0 + 7, sh(base, f));
+          R(x0 + 1, y0 + 1, x0 + 6, y0 + 1, sh(base, f + 0.15)); R(x0 + 1, y0 + 1, x0 + 1, y0 + 6, sh(base, f + 0.1));
+          R(x0 + 1, y0 + 6, x0 + 6, y0 + 6, sh(base, f - 0.14)); R(x0 + 6, y0 + 1, x0 + 6, y0 + 6, sh(base, f - 0.1));
+          R(x0, y0 + 7, x0 + 7, y0 + 7, p.D); R(x0 + 7, y0, x0 + 7, y0 + 7, p.D);
+          P(x0 + 3, y0 + 3, p.L); P(x0 + 4, y0 + 4, p.l);
+        }
+      }
+      else if (blockId === 292 || has('glow berries')) {
+        // 光るベリー: 上から垂れるつる+黄橙色の実(中心が明るく光る)
+        R(7, 0, 7, 15, '#3e7a2a'); R(8, 0, 8, 15, '#52a63e');
+        for (const [x, y, d] of [[5, 3, -1], [10, 6, 1], [5, 10, -1], [10, 13, 1]]) { R(x, y, x + 1, y, '#3e8a30'); R(x + (d < 0 ? 1 : 0), y + 1, x + 1 + (d < 0 ? 0 : 1), y + 1, '#2f6a24'); }
+        for (const [cx, cy] of [[5, 6], [10, 9], [5, 13]]) {
+          C(cx, cy, 2.4, '#d87a14'); R(cx - 1, cy - 1, cx + 1, cy + 1, '#ffb62e'); P(cx, cy, '#fff0a0'); P(cx - 1, cy - 1, '#ffe070'); P(cx + 1, cy + 1, '#b85a0c');
+          P(cx, cy - 3, '#3e7a2a');
+        }
+      }
+      else if (blockId === 298 || has('pointed dripstone')) {
+        // 鍾乳石: 上が太く下へ向かって細る円すい。茶色のまだら+左を明るく右を暗く。背景は透明
+        const base = '#8a7260'; const p = pal(base);
+        for (let y = 0; y < N; y++) {
+          const half = Math.max(0, Math.round(5.6 - y * 0.36)); const x0 = 8 - half, x1 = 7 + half;
+          if (half <= 0 && y > 12) break;
+          for (let x = x0; x <= x1; x++) {
+            const t = (x - x0) / Math.max(1, x1 - x0); let c = t < 0.3 ? p.l : t > 0.72 ? p.d : p.m;
+            if (rnd() < 0.14) c = rnd() < 0.5 ? p.D : p.L; if (x === x1) c = p.D; P(x, y, c);
+          }
+        }
+        P(7, 13, p.l); P(8, 13, p.m); P(7, 14, p.m); P(8, 14, p.d); P(8, 15, p.D);
+        R(2, 0, 13, 0, p.d); // 天井の石につながる付け根
+      }
       // ===== ▲▲ 追加ブロックここまで ▲▲
       else { handled = false; }
       if (!handled) return false;
@@ -72685,7 +72748,11 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
       { b: [4, 3, 4], at: [0, 2, -1], m: 'B', face: 1, head: 1 },
       { l: [1, 3, 5], at: [0, 3.5, 3.5], m: 'L' },
     ];
-    MOB_MODELS.wandering_trader = MOB_MODELS.villager;
+    // 行商人: 村人の体に、青いフード(頭の上と後ろ・左右)を足して見分けがつくようにする
+    MOB_MODELS.wandering_trader = [...MOB_MODELS.villager,
+      { b: [9, 2.5, 9], at: [0, 34.5, 0], m: 0x2a4a8a }, { b: [9, 9, 2], at: [0, 29.5, 4.5], m: 0x233c72 },
+      { b: [1, 9, 8], at: [-4.5, 29.5, 0.5], m: 0x2a4a8a }, { b: [1, 9, 8], at: [4.5, 29.5, 0.5], m: 0x2a4a8a },
+      { b: [8, 1.5, 4], at: [0, 23.5, 3], m: 0x233c72 }];
     MOB_MODELS.trader_llama = [...MOB_MODELS.llama,
       { b: [12.4, 2, 12], at: [0, 24.5, 1], m: 0x2a4a9a }, { b: [12.4, 4, 2], at: [0, 21.5, -5], m: 0xd8b030 }, { b: [12.4, 4, 2], at: [0, 21.5, 7], m: 0xd8b030 }];
     MOB_MODELS.zombie_horse = MOB_MODELS.horse;
@@ -73237,6 +73304,13 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
       return false;
     }
 
+    // 2026-12: 歩きの位相。4本足は「対角」の脚どうしが同時に出る(右前+左後ろ / 左前+右後ろ)。
+    // 脚の並び順はモデルごとに違うので、付け根の位置(x と z の符号)から決める。2本足(z が中央)は左右が逆。
+    function _legPhase(leg) {
+      const x = leg.position.x, z = leg.position.z;
+      if (Math.abs(z) < 0.02) { const n = (leg.parent && leg.parent.userData.legs) ? leg.parent.userData.legs.length : 2; return n <= 2 ? (x < 0 ? 0 : Math.PI) : (x < 0 ? Math.PI : 0); } // 6本足の中脚は、同じ側の前後の脚と逆
+      return (x * z > 0) ? 0 : Math.PI;
+    }
     function updateMobs(dt) {
       const pPos = player.pos;
       for (const mob of mobs) {
@@ -73368,7 +73442,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         // Animation
         if (mob.state === 'walk' || mob.state === 'flee' || mob.state === 'chase') {
           const t = Date.now() * (mob.state === 'flee' || mob.state === 'chase' ? 0.025 : 0.015);
-          mob.mesh.userData.legs.forEach((leg, i) => leg.rotation.x = Math.sin(t + (i % 2) * Math.PI) * 0.5);
+          mob.mesh.userData.legs.forEach(leg => leg.rotation.x = Math.sin(t + _legPhase(leg)) * 0.5);
         } else {
           mob.mesh.userData.legs.forEach(leg => leg.rotation.x = 0);
         }
@@ -77469,8 +77543,8 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         } else if (mob.type === 'creeper') {
           const speed = Math.sqrt(mob.vel.x ** 2 + mob.vel.z ** 2);
           if (speed > 0.1 && mob.mesh.userData.legs) {
-            mob.mesh.userData.legs.forEach((leg, i) => {
-              leg.rotation.x = Math.sin(t * 15 + (i % 2) * Math.PI) * 0.4;
+            mob.mesh.userData.legs.forEach(leg => {
+              leg.rotation.x = Math.sin(t * 15 + _legPhase(leg)) * 0.4;
             });
           }
         }
@@ -77598,10 +77672,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
           const speed = Math.sqrt(mob.vel.x**2 + mob.vel.z**2);
           const swing = (speed > 0.1) ? Math.sin(t * 8) * 0.4 : 0;
           if (mob.mesh.userData.legs) {
-            mob.mesh.userData.legs[0].rotation.x = swing;
-            mob.mesh.userData.legs[1].rotation.x = -swing;
-            mob.mesh.userData.legs[2].rotation.x = -swing;
-            mob.mesh.userData.legs[3].rotation.x = swing;
+            for (const leg of mob.mesh.userData.legs) leg.rotation.x = _legPhase(leg) === 0 ? swing : -swing; // 対角の脚を同時に
           }
         }
         if (mob.type === 'strider') {
