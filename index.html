@@ -71753,9 +71753,9 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
 
     /* ===== モブ (動物) ===== */
     const MOB_TYPES = {
-      pig: { w: 0.8, h: 0.8, d: 1.2, color: 0xf2a8b9, headColor: 0xf2a8b9, legColor: 0xf2a8b9, hp: 10 },
-      sheep: { w: 0.8, h: 0.9, d: 1.2, color: 0xe0e0e0, headColor: 0xdddddd, legColor: 0xdddddd, hp: 8 },
-      cow: { w: 0.9, h: 1.1, d: 1.4, color: 0x443322, headColor: 0x443322, legColor: 0x221100, hp: 12 },
+      pig: { w: 0.8, h: 0.8, d: 1.2, color: 0xefa3b2, headColor: 0xefa3b2, legColor: 0xe89cae, hp: 10 },
+      sheep: { w: 0.8, h: 0.9, d: 1.2, color: 0xe8e8e8, headColor: 0x77685a, legColor: 0x77685a, hp: 8 },
+      cow: { w: 0.9, h: 1.1, d: 1.4, color: 0x59402e, headColor: 0x59402e, legColor: 0x4a3424, hp: 12 },
       chicken: { w: 0.45, h: 0.68, d: 0.5, color: 0xffffff, headColor: 0xffffff, legColor: 0xddaa33, hp: 4 },
       villager: { w: 0.52, h: 1.8, d: 0.52, color: 0x7b5a38, headColor: 0xc7a07b, legColor: 0x4a3324, hp: 20 },
       rabbit: { w: 0.36, h: 0.48, d: 0.52, color: 0xb09070, headColor: 0xb09070, legColor: 0x8a6a50, hp: 3 },
@@ -72043,11 +72043,20 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
       canvas.height = size;
       const ctx = canvas.getContext('2d');
       const def = MOB_TYPES[type];
-      const base = (type === 'mooshroom' && MOB_TYPES.cow) ? MOB_TYPES.cow.headColor : def.headColor;
+      const base = def.headColor;
 
-      // ベース色
+      // ベース色 + 本家風の1px粒感(決定的な明暗)
       ctx.fillStyle = toHexCSS(base);
       ctx.fillRect(0, 0, size, size);
+      {
+        let sd = 0; for (const ch of type) sd = (sd * 31 + ch.charCodeAt(0)) >>> 0;
+        for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+          sd = (Math.imul(sd, 1664525) + 1013904223) >>> 0;
+          const r = sd / 4294967296;
+          if (r < 0.16) { ctx.fillStyle = 'rgba(0,0,0,0.10)'; ctx.fillRect(x * 4, y * 4, 4, 4); }
+          else if (r > 0.86) { ctx.fillStyle = 'rgba(255,255,255,0.10)'; ctx.fillRect(x * 4, y * 4, 4, 4); }
+        }
+      }
       // 16×16 のマス目で描く(1マス = 4px)
       const px = (x, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(x * 4, y * 4, w * 4, h * 4); };
       // 小さめの目(白目の 2×2 に黒目の 1×2)。pupil は内側寄り
@@ -72055,36 +72064,41 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         px(x, y, 2, 2, white);
         px(x + (x < 8 ? 1 : 0), y, 1, 2, pupil);
       }
+      // 黒目だけの小さい目(ブタ・ヒツジ・ウシ・ニワトリ等)
+      function dotEye(x, y) { px(x, y, 2, 2, '#f2f2f2'); px(x + (x < 8 ? 1 : 0), y, 1, 2, '#191919'); }
       const WHT = '#f4f4f4', BLK = '#1c1c1c';
 
       if (type === 'pig') {
-        eye16(3, 5, WHT, BLK); eye16(11, 5, WHT, BLK);
-        px(7, 9, 2, 1, '#c97a8a'); // 鼻の影(3Dの鼻の付け根)
+        dotEye(2, 6); dotEye(12, 6);
+        px(6, 10, 4, 1, '#d98a9c'); // 鼻の付け根の影(鼻そのものは3Dの箱)
       } else if (type === 'sheep') {
-        eye16(3, 5, WHT, BLK); eye16(11, 5, WHT, BLK);
-        px(7, 10, 2, 2, '#e8a0a0'); px(6, 12, 4, 1, '#b88470');
-      } else if (type === 'cow') {
-        eye16(3, 4, WHT, BLK); eye16(11, 4, WHT, BLK);
-        px(5, 9, 6, 4, '#d89a9a'); px(6, 11, 1, 1, '#7a4a4a'); px(9, 11, 1, 1, '#7a4a4a');
-        px(5, 8, 6, 1, '#e8b8b0');
+        // 暗い顔に白目が目立つ本家風。口元は小さく
+        dotEye(2, 5); dotEye(12, 5);
+        px(7, 11, 2, 2, '#9a8878'); px(6, 13, 4, 1, '#57493d');
+      } else if (type === 'cow' || type === 'mooshroom') {
+        dotEye(2, 5); dotEye(12, 5);
+        // 大きい鼻口部(顔の下半分いっぱい)
+        px(3, 10, 10, 6, '#c9a08e'); px(3, 10, 10, 1, '#dcb8a4');
+        px(5, 12, 2, 2, '#6e4a3a'); px(9, 12, 2, 2, '#6e4a3a');
+        px(6, 15, 4, 1, '#a87c68');
       } else if (type === 'chicken') {
-        eye16(3, 5, WHT, BLK); eye16(11, 5, WHT, BLK);
-        px(6, 10, 4, 1, '#d0a030'); // くちばしの付け根の影
+        px(2, 6, 2, 2, '#191919'); px(12, 6, 2, 2, '#191919');
+        px(6, 10, 4, 1, '#d8b03a'); // くちばしの付け根
       } else if (type === 'villager') {
-        px(2, 3, 12, 1, '#3a2616'); // つながった眉
-        px(3, 5, 2, 2, '#f0f0f0'); px(4, 5, 1, 2, '#3f8a3a'); // 左目(緑)
-        px(11, 5, 2, 2, '#f0f0f0'); px(11, 5, 1, 2, '#3f8a3a'); // 右目
-        px(6, 9, 4, 1, '#8a6a48'); px(7, 10, 2, 1, '#6a4a30'); // 鼻の下の影
-        px(6, 12, 4, 1, '#5a3820'); // 口
+        px(1, 4, 14, 2, '#4a3421'); // つながった太い眉
+        px(3, 7, 2, 2, '#f0f0f0'); px(4, 7, 1, 2, '#2e7a2e'); // 左目(緑)
+        px(11, 7, 2, 2, '#f0f0f0'); px(11, 7, 1, 2, '#2e7a2e'); // 右目
+        px(6, 13, 4, 1, '#7a5a3a'); // 口(鼻は3Dの箱)
       } else if (type === 'rabbit') {
         eye16(3, 5, WHT, BLK); eye16(11, 5, WHT, BLK);
         px(7, 8, 2, 1, '#e0a0a0'); px(6, 9, 4, 1, '#c89080'); // 鼻
         px(8, 9, 1, 2, '#8a6a58'); px(6, 11, 2, 1, '#8a6a58'); px(9, 11, 2, 1, '#8a6a58');
       } else if (type === 'fox') {
-        px(2, 8, 12, 5, '#f0e8d8'); // 白い口元
-        eye16(3, 4, WHT, BLK); eye16(11, 4, WHT, BLK);
+        px(0, 9, 16, 7, '#efe6d4'); // 白い頬と口元
+        px(3, 5, 2, 2, '#191919'); px(11, 5, 2, 2, '#191919');
       } else if (type === 'wolf') {
-        eye16(3, 4, WHT, BLK); eye16(11, 4, WHT, BLK);
+        px(3, 5, 2, 2, '#191919'); px(11, 5, 2, 2, '#191919');
+        px(0, 0, 16, 3, '#b8b8ae'); // 頭頂の灰色
       } else if (type === 'cat' || type === 'ocelot') {
         px(3, 5, 2, 2, '#9be04a'); px(4, 5, 1, 2, '#1a1a1a');
         px(11, 5, 2, 2, '#9be04a'); px(11, 5, 1, 2, '#1a1a1a');
@@ -72096,10 +72110,8 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         px(6, 10, 4, 2, '#1f4a20'); // くちばし
         px(7, 12, 2, 1, '#173a18');
       } else if (type === 'horse') {
-        eye16(3, 4, WHT, BLK); eye16(11, 4, WHT, BLK);
-      } else if (type === 'mooshroom') {
-        eye16(3, 4, WHT, BLK); eye16(11, 4, WHT, BLK);
-        px(5, 9, 6, 4, '#d89a9a'); px(6, 11, 1, 1, '#7a4a4a'); px(9, 11, 1, 1, '#7a4a4a');
+        px(1, 5, 2, 2, '#191919'); px(13, 5, 2, 2, '#191919'); // 目は頭の側面寄り
+        px(6, 0, 4, 5, '#3a2612'); // 前髪(たてがみ)
       } else if (type === 'wandering_trader') {
         px(2, 3, 12, 1, '#3a2616');
         px(3, 5, 2, 2, '#f0f0f0'); px(4, 5, 1, 2, '#3f8a3a');
@@ -72119,7 +72131,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
       const hex = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0');
       // [地の色, 暗い色, 形]
       const tbl = {
-        pig: [0xe88a9a, 0x9a5568, 'pig'],
+        pig: [0xe79bab, 0xa85f70, 'pig'],
         horse: [0x6a3c18, 0x2a1608, 'std'],
         zombie_horse: [0x244a24, 0x122412, 'std'],
         skeleton_horse: [0xb0b0a0, 0x6a6a5c, 'std'],
@@ -72143,7 +72155,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
       if (style === 'nose') {
         px(6, 4, 4, 3, dark); px(7, 8, 2, 1, dark); px(6, 10, 4, 1, hi);
       } else if (style === 'pig') {
-        px(3, 3, 10, 1, hi); px(5, 6, 2, 3, dark); px(9, 6, 2, 3, dark); px(6, 12, 4, 1, lo);
+        px(2, 2, 12, 2, hi); px(4, 6, 3, 5, dark); px(9, 6, 3, 5, dark); px(2, 13, 12, 2, lo);
       } else if (style === 'sniff') {
         px(4, 5, 3, 3, dark); px(9, 5, 3, 3, dark); px(5, 11, 6, 1, dark); px(4, 12, 8, 1, lo);
       } else {
@@ -72213,13 +72225,12 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
           put(x, y, n < 0.24 ? s1 : (n < 0.86 ? B : s2));
         }
         if (pattern === 'hide') {
-          // 牛風: 大きな白斑(アクセント色)を2個。縁は1pxだけ暗くして輪郭を整理。
-          for (let p = 0; p < 2; p++) {
-            const cx = 3 + rnd() * 10, cy = 3 + rnd() * 10, r = 3.0 + rnd() * 1.6;
+          // 牛風: 丸くない、縁のギザギザした大きな白斑を2〜3個(本家の斑ら模様に寄せる)
+          for (let p = 0; p < 3; p++) {
+            const cx = 2 + rnd() * 12, cy = 2 + rnd() * 12, rx = 2.6 + rnd() * 2.4, ry = 2.0 + rnd() * 2.0;
             for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
-              const d = Math.hypot(x - cx, y - cy);
-              if (d < r) put(x, y, A);
-              else if (d < r + 1) put(x, y, _mobShade(base, -0.28));
+              const d = Math.hypot((x - cx) / rx, (y - cy) / ry) + (noise(x * 1.7 + p * 5, y * 1.7) - 0.5) * 0.55;
+              if (d < 1) put(x, y, rnd() < 0.12 ? al : A);
             }
           }
         }
@@ -72240,10 +72251,11 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
           for (let y = 13; y < 16; y++) for (let x = 0; x < 16; x++) put(x, y, y >= 14 ? hr : hd);
         }
       } else if (pattern === 'camo') {
-        // クリーパー風: 2pxブロック状のまだら(濃い緑は控えめ)
+        // クリーパー風: 1pxごとの緑の濃淡が混ざるまだら(本家のざらついた質感)
+        const greens = [A, _mobShade(base, -0.18), B, B, _mobShade(base, 0.14), _mobShade(base, 0.3)];
         for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
-          const n = noise(x - (x % 2), y - (y % 2));
-          put(x, y, n < 0.24 ? A : (n < 0.5 ? s1 : (n < 0.82 ? B : s2)));
+          const n = noise(x, y) * 0.55 + rnd() * 0.45;
+          put(x, y, greens[Math.min(5, (n * 6) | 0)]);
         }
       } else if (pattern === 'wool') {
         // 羊の毛: 明るい毛地 + 整列した巻き毛(2×2)。ランダム粒なし。
@@ -72288,9 +72300,9 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
           for (let i = 0; i < len; i++) { put(cx, cy, s1); cy++; if (rnd() < 0.35) cx += rnd() < 0.5 ? 1 : -1; }
         }
         if (opts && opts.ribs) {
-          for (let rx = 2; rx < 15; rx += 4) {
-            for (let y = 3; y < 16; y++) { put(rx, y, s1); put(rx + 1, y, B); }
-          }
+          // 肋骨は横向きの帯+中央の背骨
+          for (let ry = 2; ry < 16; ry += 3) for (let x = 1; x < 15; x++) { put(x, ry, _mobShade(base, -0.3)); put(x, ry + 1, s2); }
+          for (let y = 0; y < 16; y++) { put(7, y, s1); put(8, y, s1); }
         }
       } else if (pattern === 'cloth') {
         // 布: 落ち着いた織り目 + 裾の影 (opts.trim で金の縁)
@@ -72383,6 +72395,27 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         }
       }
 
+      if (pattern === 'sleeve' || pattern === 'pants') {
+        // 袖: 上部が服の色、下部が肌 / ズボン: 下端が靴。UVで上部が切り取られる分を見込んだ配分
+        for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+          const n = noise(x, y);
+          let c;
+          if (pattern === 'sleeve') c = y < 8 ? (n < 0.3 ? s1 : B) : (n < 0.3 ? ad : A);
+          else c = y >= 14 ? A : (n < 0.3 ? s1 : B);
+          put(x, y, c);
+        }
+        if (pattern === 'sleeve') for (let x = 0; x < 16; x++) put(x, 7, _mobShade(base, -0.32));
+        if (pattern === 'pants') for (let x = 0; x < 16; x++) put(x, 13, _mobShade(base, -0.3));
+      }
+      // 本家風の1px粒感: 全パターンに決定的な明暗のばらつきを足す(のっぺりした面を避ける)
+      if (pattern !== 'gel') {
+        for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+          const cur = g[y][x]; if (!cur) continue;
+          const r = rnd();
+          const amt = r < 0.05 ? -0.16 : r < 0.22 ? -0.07 : r < 0.78 ? 0 : r < 0.95 ? 0.06 : 0.13;
+          if (amt) g[y][x] = cur.map(v => Math.max(0, Math.min(255, Math.round(amt >= 0 ? v + (255 - v) * amt : v * (1 + amt)))));
+        }
+      }
       // 蜘蛛の腹部など: 背面マーキング(砂時計)
       if (opts && opts.topMark === 'hourglass') {
         for (let y = 3; y < 13; y++) {
@@ -72411,6 +72444,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
       ctx.putImageData(img, 0, 0);
       tex = new THREE.CanvasTexture(c);
       tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter;
+      tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
       tex.colorSpace = THREE.SRGBColorSpace;
       _mobPartTexCache.set(key, tex);
       return tex;
@@ -72445,45 +72479,45 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
     // 種類ごとの専用テクスチャ指定表。part → [pattern, base, accent, opts?]
     const MOB_SKIN_SPECS = {
       // --- 敵モブ ---
-      zombie:          { shirt: ['cloth', 0x00aaaa, 0x008877], pants: ['cloth', 0x3030aa, 0x222288], skin: ['rot', 0x4bb34a, 0x2e7a30] },
-      skeleton:        { bone: ['bone', 0xd6d6c8, 0x9a9a88], ribs: ['bone', 0xd6d6c8, 0x9a9a88, { ribs: true }] },
+      zombie:          { shirt: ['cloth', 0x0a7a7a, 0x065858], pants: ['pants', 0x3a3a7a, 0x5a5a5a], skin: ['rot', 0x4a7a3c, 0x35592c], arms: ['sleeve', 0x0a7a7a, 0x4a7a3c] },
+      skeleton:        { bone: ['bone', 0xc4c4c4, 0x8f8f8f], ribs: ['bone', 0xc4c4c4, 0x8f8f8f, { ribs: true }] },
       wither_skeleton: { bone: ['bone', 0x2a2a2a, 0x151515], ribs: ['bone', 0x2a2a2a, 0x151515, { ribs: true }] },
       spider:          { chitin: ['hair', 0x342d29, 0x211b17], abdomen: ['hair', 0x342d29, 0x9a1a1a, { topMark: 'hourglass' }], leg: ['hair', 0x403830, 0x2a241e], fang: ['mottle', 0x1a1410, 0x0d0a08] },
       enderman:        { skin: ['mottle', 0x161616, 0x241a24] },
-      witch:           { robe: ['cloth', 0x340000, 0x1d0000], skin: ['mottle', 0xc5a571, 0x9a7a55] },
-      slime:           { gel: ['gel', 0x51a03e, 0x8ad468] },
+      witch:           { robe: ['cloth', 0x3d2b4d, 0x2a1d38], skin: ['mottle', 0xc9a06b, 0xa37c4e] },
+      slime:           { gel: ['gel', 0x5aa844, 0x86cc68] },
       phantom:         { membrane: ['drip', 0x4d5b8c, 0x39456b] },
       ghast:           { skin: ['drip', 0xe8e8e8, 0xbfbfbf], tentacle: ['drip', 0xd8d8d8, 0xb0b0b0] },
-      piglin:          { skin: ['bristle', 0xd4a060, 0xa87838], gold: ['plate', 0xdaa520, 0x8a6410], pants: ['cloth', 0x2a1a0e, 0x1a1008] },
-      piglin_brute:    { skin: ['bristle', 0xc49050, 0x9a6a30], gold: ['plate', 0xdaa520, 0x8a6410], pants: ['cloth', 0x2a1a0e, 0x1a1008] },
-      zombie_piglin:   { skin: ['rot', 0xd4a07a, 0x4a9a3a], pants: ['cloth', 0x8b6a4a, 0x6a4a30] },
-      vindicator:      { cloth: ['cloth', 0x9a9a9a, 0x6a6a6a], pants: ['cloth', 0x4a4a4a, 0x303030], skin: ['mottle', 0xc0b8a0, 0x9a9280] },
-      evoker:          { robe: ['cloth', 0x1a1a2a, 0x9a8a3a, { trim: true }], sleeve: ['cloth', 0x2a2a3a, 0x9a8a3a, { trim: true }] },
-      blaze:           { ember: ['ember', 0x8a5a10, 0xffcc44], rod: ['ember', 0xa8741a, 0xffdd66] },
+      piglin:          { skin: ['bristle', 0xc99a68, 0xa1764a], gold: ['plate', 0xd8a820, 0x8a6410], pants: ['pants', 0x3a2a1a, 0x241a10], arms: ['sleeve', 0xd8a820, 0xc99a68] },
+      piglin_brute:    { skin: ['bristle', 0xbf8f5c, 0x966e40], gold: ['plate', 0xd8a820, 0x8a6410], pants: ['pants', 0x3a2a1a, 0x241a10], arms: ['sleeve', 0x8a6a3a, 0xbf8f5c] },
+      zombie_piglin:   { skin: ['rot', 0xc99a68, 0x5a8a44], pants: ['pants', 0x6a5138, 0x3a2c1c], arms: ['sleeve', 0x6a5138, 0xc99a68] },
+      vindicator:      { cloth: ['cloth', 0x6a6a6a, 0x4c4c4c], pants: ['pants', 0x3d3d3d, 0x222222], skin: ['mottle', 0xb8a888, 0x8f7f66], arms: ['sleeve', 0x6a6a6a, 0xb8a888] },
+      evoker:          { robe: ['cloth', 0x23232e, 0xc9a227, { trim: true }], sleeve: ['sleeve', 0x23232e, 0xb8a888], skin: ['mottle', 0xb8a888, 0x8f7f66] },
+      blaze:           { ember: ['ember', 0xe8a41c, 0xffd23c], rod: ['ember', 0xf0b429, 0xffe89a] },
       magma_cube:      { crust: ['veins', 0x3a2020, 0xff6a00] },
       hoglin:          { hide: ['bristle', 0x6a4030, 0x4a2a18], legs: ['mottle', 0x4a2a18, 0x2e1a0e] },
       strider:         { skin: ['mottle', 0x8a2020, 0x5a1010], legs: ['mottle', 0x6a1010, 0x420a0a] },
-      creeper:         { camo: ['camo', 0x2aa834, 0x1a7a24] },
+      creeper:         { camo: ['camo', 0x4c9a3d, 0x2c5e26] },
       shulker:         { shell: ['plate', 0x8a5a9a, 0x5a3a6a], lid: ['plate', 0xa872c0, 0x6a4a7a] },
       // ===== 追加モブ（敵対・中立） =====
-      husk:            { shirt: ['cloth', 0x9a8a62, 0x7a6a44], pants: ['cloth', 0x6a5a3a, 0x4a3a24], skin: ['rot', 0xb8a878, 0x8a7a52] },
+      husk:            { shirt: ['cloth', 0x8a7a52, 0x6a5a3a], pants: ['pants', 0x6a5a3a, 0x4a3a24], skin: ['rot', 0xa8986c, 0x7d6c46], arms: ['sleeve', 0x8a7a52, 0xa8986c] },
       stray:           { bone: ['bone', 0xc8d8e0, 0x8aa0b0], ribs: ['bone', 0xc8d8e0, 0x8aa0b0, { ribs: true }], cloth: ['cloth', 0x4a6a7a, 0x2a4a5a] },
-      drowned:         { shirt: ['cloth', 0x2a7a7a, 0x1a5a5a], pants: ['cloth', 0x1a4a4a, 0x0e3030], skin: ['rot', 0x3a9a8a, 0x2a6a5a] },
+      drowned:         { shirt: ['cloth', 0x2a6a6a, 0x1c4c4c], pants: ['pants', 0x2a3a5a, 0x3a3a3a], skin: ['rot', 0x3f8a7a, 0x2c6355], arms: ['sleeve', 0x2a6a6a, 0x3f8a7a] },
       silverfish:      { scale: ['veins', 0x4a4a4a, 0x2a2a2a], head: ['mottle', 0x5a5a5a, 0x3a3a3a] },
       endermite:       { scale: ['veins', 0x2a1a2a, 0x4a2a4a], head: ['mottle', 0x3a2438, 0x6a3a68] },
       guardian:        { scale: ['veins', 0x5a8a72, 0x3a6a52], spike: ['plate', 0x8ab89a, 0x5a8a6a], eye: ['plate', 0xf0a830, 0xc07820] },
       elder_guardian:  { scale: ['veins', 0x8a9a8a, 0x5a6a5a], spike: ['plate', 0xb8c8b0, 0x8aa898], eye: ['plate', 0xf0c040, 0xc09020] },
-      pillager:        { cloth: ['cloth', 0x5a5a5a, 0x3a3a3a], pants: ['cloth', 0x3a3a3a, 0x242424], skin: ['mottle', 0xc0b8a0, 0x9a9280] },
+      pillager:        { cloth: ['cloth', 0x4c4c4c, 0x333333], shirt: ['cloth', 0x4c4c4c, 0x333333], pants: ['pants', 0x3a3a3a, 0x222222], skin: ['mottle', 0xb8a888, 0x8f7f66], arms: ['sleeve', 0x4c4c4c, 0xb8a888] },
       vex:             { cloth: ['cloth', 0x8a9aa8, 0x5a6a7a], skin: ['mottle', 0xc8c8c8, 0xa8a8a8], wing: ['drip', 0xd8e0e8, 0xa8b8c8] },
       ravager:         { hide: ['bristle', 0x4a3828, 0x2e2014], head: ['bristle', 0x5a4432, 0x3a2a1a], legs: ['mottle', 0x382a1a, 0x241a10] },
       warden:          { body: ['veins', 0x0e3a3a, 0x1a6a6a], soul: ['ember', 0x0a8a8a, 0x40f0f0], arms: ['veins', 0x0c3232, 0x145a5a] },
       wither:          { bone: ['bone', 0x3a3a3a, 0x1a1a1a], ribs: ['bone', 0x3a3a3a, 0x1a1a1a, { ribs: true }] },
       ender_dragon:    { body: ['scale', 0x1a1a24, 0x30204a], wing: ['drip', 0x242438, 0x40305a], head: ['scale', 0x20202e, 0x382850] },
-      zombie_villager: { body: ['cloth', 0x4a6a3a, 0x344e28], legs: ['cloth', 0x3a3a5a, 0x282840], skin: ['rot', 0x5a9a4a, 0x3d7234] },
+      zombie_villager: { body: ['cloth', 0x5a4632, 0x403222], legs: ['pants', 0x3a3a5a, 0x3a3a3a], skin: ['rot', 0x4a7a3c, 0x35592c], arms: ['sleeve', 0x5a4632, 0x4a7a3c] },
       // --- 受動モブ ---
-      pig:             { body: ['mottle', 0xf2a8b9, 0xe0909f], skin: ['mottle', 0xf2a8b9, 0xe0909f], legs: ['mottle', 0xeca0b1, 0xd88899, { hoof: 0x7a4a52 }] },
-      sheep:           { body: ['wool', 0xececec, 0xd8d8d8], skin: ['mottle', 0xd6c5b0, 0xb8a48c], legs: ['mottle', 0xd6c5b0, 0xb8a48c, { hoof: 0x4a3828 }] },
-      cow:             { body: ['hide', 0x443322, 0xe8e4dc], skin: ['mottle', 0x443322, 0x35261a], legs: ['mottle', 0x221100, 0x180a02, { hoof: 0x0e0804 }] },
+      pig:             { body: ['mottle', 0xefa3b2, 0xe08a9c], skin: ['mottle', 0xefa3b2, 0xe08a9c], legs: ['mottle', 0xe89cae, 0xd47f92, { hoof: 0x8a5560 }] },
+      sheep:           { body: ['wool', 0xe9e9e9, 0xcfcfcf], skin: ['mottle', 0x77685a, 0x5d5044], legs: ['mottle', 0x77685a, 0x5d5044, { hoof: 0x3d332a }] },
+      cow:             { body: ['hide', 0x59402e, 0xe6e0d4], skin: ['mottle', 0x59402e, 0x463222], legs: ['hide', 0x4a3424, 0xe6e0d4, { hoof: 0x2e2018 }] },
       chicken:         { body: ['feather', 0xffffff, 0xe4e4e4], skin: ['feather', 0xffffff, 0xe4e4e4], legs: ['mottle', 0xddaa33, 0xb08820] },
       villager:        { body: ['cloth', 0x7b5a38, 0x5a3f24], skin: ['mottle', 0xc7a07b, 0x9a7a55], legs: ['cloth', 0x4a3324, 0x33220f] },
       wandering_trader:{ body: ['cloth', 0x2a4a8a, 0x1e3466], skin: ['mottle', 0xc7a07b, 0x9a7a55], legs: ['cloth', 0x1e3466, 0x142448] },
@@ -72515,14 +72549,14 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
       camel:           { body: ['mottle', 0xd8b870, 0xc0a058], skin: ['mottle', 0xd8b870, 0xc0a058], legs: ['mottle', 0xb89850, 0x9c8040, { hoof: 0x6e5636 }] },
       frog:            { body: ['mottle', 0x5a8a3a, 0x426c2c], skin: ['mottle', 0x5a8a3a, 0x426c2c], legs: ['mottle', 0x4a7a2e, 0x3a6424] },
       iron_golem:      { body: ['plate', 0xc6c6c6, 0xa0a0a0], skin: ['plate', 0xb8b8b8, 0x949494], legs: ['plate', 0xa8a8a8, 0x888888] },
-      snow_golem:      { body: ['mottle', 0xf4f4f2, 0xe2e2e0], skin: ['mottle', 0xf4f4f2, 0xe2e2e0], legs: ['mottle', 0xf4f4f2, 0xe2e2e0] },
+      snow_golem:      { body: ['mottle', 0xf4f4f2, 0xe2e2e0], skin: ['mottle', 0xd8822a, 0xb8641a], legs: ['mottle', 0xf4f4f2, 0xe2e2e0] },
       allay:           { body: ['mottle', 0x8ad8f0, 0x6ab8d8], skin: ['mottle', 0x9ae4ff, 0x78c8e8], legs: ['mottle', 0x8ad8f0, 0x6ab8d8] },
       armadillo:       { body: ['mottle', 0xb07a6a, 0x8a5a4a], skin: ['mottle', 0xc89080, 0xa07060], legs: ['mottle', 0x8a5a4a, 0x6a4236] },
       axolotl:         { body: ['mottle', 0xf2a6c8, 0xe088b0], skin: ['mottle', 0xf2a6c8, 0xe088b0], legs: ['mottle', 0xd8809e, 0xbc6888] },
       panda:           { body: ['mottle', 0xf2f2ee, 0xe0e0da], skin: ['mottle', 0xf2f2ee, 0xe0e0da], legs: ['mottle', 0x1e1e1e, 0x121212] },
       sniffer:         { body: ['mottle', 0x9a3a2a, 0x7a2c20], skin: ['mottle', 0xa84432, 0x843226], legs: ['mottle', 0x6a2a1e, 0x502016] },
       tadpole:         { body: ['mottle', 0x5a3a24, 0x402a18], skin: ['mottle', 0x5a3a24, 0x402a18], legs: ['mottle', 0x4a2e1c, 0x34200f] },
-      mooshroom:       { body: ['hide', 0xa02020, 0xe8e4dc], skin: ['mottle', 0xa02020, 0x7a1818], legs: ['mottle', 0x601010, 0x420a0a, { hoof: 0x300808 }], mushroom: ['hide', 0xd02020, 0xe8e4dc] },
+      mooshroom:       { body: ['hide', 0x9c2b23, 0xe6e0d4], skin: ['mottle', 0x9c2b23, 0x74201a], legs: ['hide', 0x7c221c, 0xe6e0d4, { hoof: 0x4a130f }], mushroom: ['hide', 0xc22e24, 0xf0ead8] },
     };
     // ラッパー: 種類とパーツ名からキャッシュ済みマテリアルを返す
     function mobPartMat(type, part, suffix, extra) {
@@ -72537,6 +72571,36 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
     function mobPartMatSpec(spec, seedStr, extra) { return mobPartMatCore(spec, seedStr, extra); }
     function mobPartMats6Spec(spec, seedStr) { return mobPartMats6Core(spec, seedStr); }
 
+    /* 箱の面ごとにUVを面の実寸(ブロック単位)に合わせ、テクスチャの1pxがどの面でも正方形になるようにする。
+       以前は16×16を全ての面に引き伸ばしていたため、長い体では模様が横に伸びて本家とかけ離れていた。
+       keepFace の面(顔の絵)は全面に1枚貼るので触らない。 */
+    function _fixMobBoxUV(geo, sx, sy, sz, keepFace) {
+      if (!geo || !geo.attributes || !geo.attributes.uv || geo.userData._mobUV) return geo;
+      geo.userData._mobUV = true;
+      const uv = geo.attributes.uv;
+      const faces = [[sz, sy], [sz, sy], [sx, sz], [sx, sz], [sx, sy], [sx, sy]];
+      for (let f = 0; f < 6; f++) {
+        if (f === keepFace) continue;
+        for (let i = 0; i < 4; i++) {
+          const idx = f * 4 + i;
+          uv.setXY(idx, uv.getX(idx) * faces[f][0], uv.getY(idx) * faces[f][1]);
+        }
+      }
+      uv.needsUpdate = true;
+      return geo;
+    }
+    function _fixMobGroupUV(group, headFace) {
+      const seen = new Set();
+      group.traverse(o => {
+        if (!o.isMesh || !o.geometry || seen.has(o.geometry)) return;
+        seen.add(o.geometry);
+        const prm = o.geometry.parameters;
+        if (!prm || prm.depth == null) return;
+        _fixMobBoxUV(o.geometry, prm.width, prm.height, prm.depth, o === group.userData.head ? headFace : -1);
+      });
+      return group;
+    }
+
     /* ===== 【モブの形 2026-12】友好モブを「本家と同じ比率の箱の組み合わせ」で作り直す =====
        単位は 1 ブロック = 16(本家のモデルと同じ考え方の自作の寸法)。体の前は -Z。足もとが y=0。
        b: 箱 [幅,高さ,奥行き] と at: 中心の位置 / l: 脚 [幅,長さ,奥行き] と at: 付け根(上端)の位置(歩くと付け根を支点に振れる)
@@ -72549,38 +72613,43 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         { b: [10, 8, 16], at: [0, 10, 0], m: 'B' },
         { b: [8, 8, 8], at: [0, 11.5, -10.5], m: 'H', face: 1, head: 1 },
         { b: [4, 3, 1.5], at: [0, 10, -15.2], m: 'H', face: 2 },
+        { b: [2.5, 2.5, 1], at: [-3.4, 16, -9], m: 'H', rz: 0.25 }, { b: [2.5, 2.5, 1], at: [3.4, 16, -9], m: 'H', rz: -0.25 },
+        { b: [1, 3, 1], at: [0, 12.5, 8.6], m: 'B', rx: 0.5 },
         { l: [4, 6, 4], at: [-3, 6, -5], m: 'L' }, { l: [4, 6, 4], at: [3, 6, -5], m: 'L' }, { l: [4, 6, 4], at: [-3, 6, 5], m: 'L' }, { l: [4, 6, 4], at: [3, 6, 5], m: 'L' },
       ],
       sheep: [
-        // 本家風の羊毛の大きな体(下側が脚の付け根を覆う)＋短く見える脚
-        { b: [15, 14, 19], at: [0, 13, 0], m: 'B' },
+        // 羊毛の体は脚の付け根を少し覆う程度に。本家は細い脚がはっきり見える
+        { b: [13, 11, 18], at: [0, 14.5, 0], m: 'B' },
         { b: [6, 6, 8], at: [0, 15.5, -11.3], m: 'H', face: 1, head: 1 },
         { b: [7, 2.6, 8.6], at: [0, 19.2, -10.9], m: 'B' },
-        { b: [2, 2, 1.6], at: [-3.6, 16.2, -11.5], m: 'H' }, { b: [2, 2, 1.6], at: [3.6, 16.2, -11.5], m: 'H' },
+        { b: [3, 1.6, 2], at: [-4.2, 16.4, -11], m: 'H', rz: -0.35 }, { b: [3, 1.6, 2], at: [4.2, 16.4, -11], m: 'H', rz: 0.35 },
         { l: [4, 12, 4], at: [-3.25, 12, -5.5], m: 'L' }, { l: [4, 12, 4], at: [3.25, 12, -5.5], m: 'L' }, { l: [4, 12, 4], at: [-3.25, 12, 5.5], m: 'L' }, { l: [4, 12, 4], at: [3.25, 12, 5.5], m: 'L' },
       ],
       cow: [
-        { b: [12, 10, 18], at: [0, 17, 0], m: 'B' },
-        { b: [8, 8, 6], at: [0, 20, -12], m: 'H', face: 1, head: 1 },
-        { b: [2, 2.5, 2], at: [-4.4, 24.5, -12], m: 0xd8d0b8 }, { b: [2, 2.5, 2], at: [4.4, 24.5, -12], m: 0xd8d0b8 },
-        { b: [4, 1.5, 6], at: [0, 11.7, 4], m: _PK },
+        { b: [12, 10, 18], at: [0, 15, 0], m: 'B' },
+        { b: [8, 8, 6], at: [0, 18, -12], m: 'H', face: 1, head: 1 },
+        { b: [1.6, 2.4, 1.6], at: [-4.6, 22.6, -12], m: 0xd8d0b8, rz: 0.2 }, { b: [1.6, 2.4, 1.6], at: [4.6, 22.6, -12], m: 0xd8d0b8, rz: -0.2 },
+        { b: [3, 1.6, 2.4], at: [-5.2, 19.6, -11.6], m: 'H', rz: -0.3 }, { b: [3, 1.6, 2.4], at: [5.2, 19.6, -11.6], m: 'H', rz: 0.3 },
+        { b: [1.4, 8, 1.4], at: [0, 14, 9.4], m: 'B', rx: -0.12 },
+        { b: [4, 2, 5], at: [0, 9.4, 4.5], m: 0xd8a0a0 },
         { l: [4, 12, 4], at: [-4, 12, -7], m: 'L' }, { l: [4, 12, 4], at: [4, 12, -7], m: 'L' }, { l: [4, 12, 4], at: [-4, 12, 7], m: 'L' }, { l: [4, 12, 4], at: [4, 12, 7], m: 'L' },
       ],
       chicken: [
         { b: [6, 6, 8], at: [0, 5.5, 0], m: 'B' },
         { b: [4, 4.5, 3], at: [0, 10.5, -4], m: 'H', face: 1, head: 1 },
         { b: [4, 2, 2], at: [0, 10.5, -6.3], m: _YL },
-        { b: [2, 2, 1], at: [0, 8.9, -5.8], m: 0xd02020 },
-        { b: [2, 2, 2], at: [0, 13.7, -4], m: 0xd02020 },
+        { b: [2, 2.6, 1.2], at: [0, 8.6, -5.6], m: 0xc22424 },
         { b: [1, 4, 5], at: [-3.5, 6, 0], m: 'B' }, { b: [1, 4, 5], at: [3.5, 6, 0], m: 'B' },
         { b: [4, 3, 2], at: [0, 9.9, 4.5], m: 'B', rx: -0.5 },
         { l: [1, 3, 1], at: [-1.5, 3, 0], m: _YL }, { l: [1, 3, 1], at: [1.5, 3, 0], m: _YL },
       ],
       villager: [
         { b: [8, 12, 6], at: [0, 18, 0], m: 'B' },
+        { b: [8.4, 7, 6.4], at: [0, 9.5, 0], m: 'B' },
         { b: [8, 10, 8], at: [0, 29, 0], m: 'H', face: 1, head: 1 },
         { b: [2, 4, 2], at: [0, 27, -5], m: 0xb4865e },
-        { b: [8, 4, 4], at: [0, 20.5, -4.5], m: 'B', rx: -0.5 },
+        { b: [8, 3.5, 3.5], at: [0, 17.5, -4.2], m: 'B', rx: -0.35 },
+        { b: [3, 2, 1], at: [0, 16.6, -6.1], m: 'H' },
         { l: [4, 12, 4], at: [-2, 12, 0], m: 'L' }, { l: [4, 12, 4], at: [2, 12, 0], m: 'L' },
       ],
       rabbit: [
@@ -72603,14 +72672,14 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         { b: [6, 6, 4], at: [0, 11, -6.5], m: 'H', face: 1, head: 1 },
         { b: [4, 3, 4], at: [0, 9.5, -10.5], m: 'H', face: 2 },
         { b: [2, 2, 1], at: [-2, 15, -6.5], m: 'H' }, { b: [2, 2, 1], at: [2, 15, -6.5], m: 'H' },
-        { b: [2, 7, 2], at: [0, 8.5, 7.5], m: 'B', rx: 0.35 },
+        { b: [2, 7, 2], at: [0, 8.5, 7.5], m: 'B', rx: 0.55 },
         { l: [2, 6, 2], at: [-1.6, 6, -3.5], m: 'L' }, { l: [2, 6, 2], at: [1.6, 6, -3.5], m: 'L' }, { l: [2, 6, 2], at: [-1.6, 6, 3.5], m: 'L' }, { l: [2, 6, 2], at: [1.6, 6, 3.5], m: 'L' },
       ],
       cat: [
         { b: [4, 4, 10], at: [0, 6, 0], m: 'B' },
         { b: [5, 4.5, 4.5], at: [0, 8.2, -6.5], m: 'H', face: 1, head: 1 },
         { b: [1.5, 2, 1], at: [-1.8, 11.4, -6], m: 'H' }, { b: [1.5, 2, 1], at: [1.8, 11.4, -6], m: 'H' },
-        { b: [1, 1, 8], at: [0, 8.5, 8.7], m: 'B', rx: -0.5 },
+        { b: [1.2, 1.2, 6], at: [0, 7.5, 7.5], m: 'B', rx: -0.7 }, { b: [1.2, 5, 1.2], at: [0, 11, 9.8], m: 'B', rx: 0.25 },
         { l: [2, 4, 2], at: [-1, 4, -3.5], m: 'L' }, { l: [2, 4, 2], at: [1, 4, -3.5], m: 'L' }, { l: [2, 4, 2], at: [-1, 4, 3.5], m: 'L' }, { l: [2, 4, 2], at: [1, 4, 3.5], m: 'L' },
       ],
       turtle: [
@@ -72620,13 +72689,13 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         { l: [4, 2.5, 6], at: [-7, 2.5, -6], m: 'L' }, { l: [4, 2.5, 6], at: [7, 2.5, -6], m: 'L' }, { l: [4, 2.5, 4], at: [-6, 2.5, 6], m: 'L' }, { l: [4, 2.5, 4], at: [6, 2.5, 6], m: 'L' },
       ],
       horse: [
-        { b: [10, 10, 22], at: [0, 17, 0], m: 'B' },
-        { b: [4, 7, 5], at: [0, 21.5, -10.5], m: 'B', rx: -0.55 },
-        { b: [2, 8, 2], at: [0, 22.8, -8.8], m: _DK, rx: -0.55 },
-        { b: [6, 6, 6], at: [0, 25, -14], m: 'H', face: 1, head: 1, rx: -0.15 },
-        { b: [4, 3, 4], at: [0, 23.1, -17.6], m: 'H', face: 2 },
-        { b: [1.5, 2.5, 1.5], at: [-2.2, 27.6, -13.2], m: 'H' }, { b: [1.5, 2.5, 1.5], at: [2.2, 27.6, -13.2], m: 'H' },
-        { b: [3, 12, 3], at: [0, 16.5, 12.5], m: _DK, rx: -0.15 },
+        { b: [10, 10, 22], at: [0, 16, 0], m: 'B' },
+        { b: [4, 8, 5], at: [0, 20.5, -10.5], m: 'B', rx: -0.55 },
+        { b: [2, 9, 2], at: [0, 21.8, -8.6], m: _DK, rx: -0.55 },
+        { b: [5, 7, 7], at: [0, 23.5, -14], m: 'H', face: 1, head: 1, rx: -0.2 },
+        { b: [4, 4, 5], at: [0, 21.4, -18], m: 'H', face: 2 },
+        { b: [1.5, 2.5, 1.5], at: [-1.9, 27.4, -12.8], m: 'H' }, { b: [1.5, 2.5, 1.5], at: [1.9, 27.4, -12.8], m: 'H' },
+        { b: [3, 12, 3], at: [0, 15.5, 12.5], m: _DK, rx: -0.15 },
         { l: [4, 12, 4], at: [-3.5, 12, -8], m: 'L' }, { l: [4, 12, 4], at: [3.5, 12, -8], m: 'L' }, { l: [4, 12, 4], at: [-3.5, 12, 8], m: 'L' }, { l: [4, 12, 4], at: [3.5, 12, 8], m: 'L' },
       ],
       donkey: [
@@ -72707,6 +72776,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         { b: [9, 5, 6], at: [0, 23.5, 0], m: 'B' },
         { b: [8, 10, 8], at: [0, 42, -2], m: 'H', face: 1, head: 1 },
         { b: [2, 4, 2], at: [0, 39, -7], m: 'H' },
+        { b: [6, 5, 8], at: [-10, 36, 0], m: 'B' }, { b: [6, 5, 8], at: [10, 36, 0], m: 'B' },
         { b: [4, 30, 6], at: [-11, 22, 0], m: 'L' }, { b: [4, 30, 6], at: [11, 22, 0], m: 'L' },
         { b: [1, 6, 1], at: [-5, 32, -5.6], m: 0x4a8a2a }, { b: [1, 4, 1], at: [6, 28, -5.6], m: 0x4a8a2a },
         { l: [6, 21, 5], at: [-4, 21, 0], m: 'L' }, { l: [6, 21, 5], at: [4, 21, 0], m: 'L' },
@@ -72715,7 +72785,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         { b: [12, 12, 12], at: [0, 6, 0], m: 'B' },
         { b: [10, 10, 10], at: [0, 17, 0], m: 'B' },
         { b: [9, 9, 9], at: [0, 26.5, 0], m: 'H', face: 1, head: 1 },
-        { b: [1.4, 1.4, 3.5], at: [0, 26.5, -6], m: 0xe8823a },
+        { b: [2, 2, 2], at: [0, 32, 0], m: 0x5a6a2a },
         { b: [1, 1, 12], at: [-8, 20, 0], m: 0x6a4a28, ry: 1.2, rz: 0.4 }, { b: [1, 1, 12], at: [8, 20, 0], m: 0x6a4a28, ry: -1.2, rz: -0.4 },
       ],
       bat: [
@@ -72805,7 +72875,9 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
     };
     // 派生(別の種類の形を使う)
     MOB_MODELS.mooshroom = [...MOB_MODELS.cow,
-      { b: [3.2, 4, 3.2], at: [0, 24.3, 1.5], m: 'S:mushroom' }, { b: [3.2, 4, 3.2], at: [3.2, 23.8, -5], m: 'S:mushroom' }, { b: [3.2, 4, 3.2], at: [-2.2, 24.8, -11], m: 'S:mushroom' }];
+      { b: [1.6, 2.4, 1.6], at: [0, 21.2, 1.5], m: 0xe8e0cc }, { b: [4.4, 2, 4.4], at: [0, 23.2, 1.5], m: 'S:mushroom' },
+      { b: [1.6, 2.4, 1.6], at: [3.2, 21.2, -5], m: 0xe8e0cc }, { b: [4.4, 2, 4.4], at: [3.2, 23.2, -5], m: 'S:mushroom' },
+      { b: [1.4, 2, 1.4], at: [-2.2, 23, -11], m: 0xe8e0cc }, { b: [3.8, 1.8, 3.8], at: [-2.2, 24.8, -11], m: 'S:mushroom' }];
     MOB_MODELS.ocelot = MOB_MODELS.cat;
     MOB_MODELS.mule = MOB_MODELS.donkey;
     MOB_MODELS.zombie_horse = MOB_MODELS.horse;
@@ -72834,9 +72906,12 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
       const eyes = (y, white, pupil, gap) => { const l = 8 - gap - 2, r = 8 + gap; px(l, y, 2, 2, white); px(r, y, 2, 2, white); px(l + (white === pupil ? 0 : 1), y, 1, 2, pupil); px(r, y, 1, 2, pupil); };
       const W = '#f4f4f4', K = '#1c1c1c';
       if (type === 'snow_golem') {
-        px(4, 5, 2, 2, '#2a1606'); px(10, 5, 2, 2, '#2a1606'); px(5, 10, 6, 1, '#2a1606'); px(4, 9, 1, 1, '#2a1606'); px(11, 9, 1, 1, '#2a1606');
+        // くり抜きカボチャの顔(三角の目とギザギザの口)
+        px(3, 5, 3, 3, '#2a1606'); px(10, 5, 3, 3, '#2a1606'); px(7, 8, 2, 2, '#2a1606');
+        px(3, 12, 10, 2, '#2a1606'); px(4, 11, 2, 1, '#2a1606'); px(7, 11, 2, 1, '#2a1606'); px(10, 11, 2, 1, '#2a1606');
+        px(5, 14, 2, 1, '#2a1606'); px(9, 14, 2, 1, '#2a1606');
       } else if (type === 'iron_golem') {
-        px(3, 4, 10, 1, hex(sh(baseHex, -0.35))); eyes(6, '#5a1010', '#2a0808', 2); px(7, 8, 2, 4, hex(sh(baseHex, -0.2)));
+        px(2, 4, 12, 2, hex(sh(baseHex, -0.35))); px(3, 7, 3, 2, '#a01818'); px(10, 7, 3, 2, '#a01818'); px(7, 9, 2, 4, hex(sh(baseHex, -0.22))); px(6, 14, 4, 1, hex(sh(baseHex, -0.35)));
       } else if (type === 'bee') {
         px(3, 4, 4, 5, '#1c1c1c'); px(9, 4, 4, 5, '#1c1c1c'); px(4, 5, 1, 1, '#ffffff'); px(10, 5, 1, 1, '#ffffff'); px(7, 11, 2, 1, '#3a2a10');
       } else if (type === 'pufferfish') {
@@ -72905,7 +72980,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
       } else bodyMat = spec.body ? mobPartMats6(type, 'body') : mobSkinMat(def.color || 0xaaaaaa);
       const headMat = spec.skin ? mobPartMat(type, 'skin') : mobSkinMat(def.headColor || def.color || 0xaaaaaa);
       const legMat = spec.legs ? mobPartMat(type, 'legs') : mobSkinMat(def.legColor || def.color || 0xaaaaaa);
-      const faceMat = new THREE.MeshLambertMaterial({ map: _FACE_ART.has(type) ? createMobFaceTexture(type) : _genericMobFace(type, def.headColor || def.color || 0xaaaaaa) });
+      const faceMat = new THREE.MeshLambertMaterial({ map: _FACE_ART.has(type) ? createMobFaceTexture(type) : _genericMobFace(type, (spec.skin && spec.skin[1]) || def.headColor || def.color || 0xaaaaaa) });
       let muzzleMat = null;
       const matOf = (m) => {
         if (m === 'B') return bodyMat;
@@ -72917,6 +72992,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
       for (const p of parts) {
         const isLeg = !!p.l, s = p.l || p.b;
         const g = new THREE.BoxGeometry(s[0] * PX, s[1] * PX, s[2] * PX);
+        _fixMobBoxUV(g, s[0] / 16, s[1] / 16, s[2] / 16, p.face ? 5 : -1);
         let mat = matOf(p.m);
         if (p.face) {
           if (p.face === 2 && !muzzleMat) muzzleMat = new THREE.MeshLambertMaterial({ map: createMobMuzzleTexture(type) });
@@ -74229,364 +74305,166 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
       const canvas = document.createElement('canvas');
       canvas.width = size; canvas.height = size;
       const ctx = canvas.getContext('2d');
+      // 16×16マスで描くためのヘルパー(1マス=4px)。本家の顔は8×8基準なので、その2倍の解像度
+      const P = (x, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(x * 4, y * 4, w * 4, h * 4); };
+      const base16 = (col, dark, light) => {
+        P(0, 0, 16, 16, col);
+        let sd = 7; for (const ch of type) sd = (sd * 31 + ch.charCodeAt(0)) >>> 0;
+        for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+          sd = (Math.imul(sd, 1664525) + 1013904223) >>> 0;
+          const r = sd / 4294967296;
+          if (r < 0.18) P(x, y, 1, 1, dark); else if (r > 0.84) P(x, y, 1, 1, light);
+        }
+      };
 
       if (type === 'zombie') {
-        // 肌
-        ctx.fillStyle = "#5fbf4a";
-        ctx.fillRect(0, 0, size, size);
-        // 目
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(14, 20, 12, 10);
-        ctx.fillRect(38, 20, 12, 10);
-        ctx.fillStyle = "#0a0a0a";
-        ctx.fillRect(18, 23, 6, 6);
-        ctx.fillRect(42, 23, 6, 6);
-        // 口
-        ctx.fillStyle = "#2b2b2b";
-        ctx.fillRect(20, 40, 24, 6);
-        ctx.fillStyle = "#4d2a2a";
-        ctx.fillRect(20, 46, 24, 4);
+        base16('#4a7a3c', '#3d6831', '#598c48');
+        P(0, 0, 16, 3, '#3a5c2e');           // 髪の生え際のような暗部
+        P(3, 6, 2, 2, '#1c2418'); P(11, 6, 2, 2, '#1c2418'); // 黒い目(白目なし)
+        P(7, 9, 2, 2, '#3d6831');            // 鼻の影
+        P(6, 12, 4, 1, '#2e4a26');           // 口
+        P(2, 10, 2, 3, '#406e34'); P(12, 9, 2, 2, '#406e34'); // 腐敗の斑
       } else if (type === 'skeleton') {
-        // 骸骨の顔
-        ctx.fillStyle = "#d6d6c8";
-        ctx.fillRect(0, 0, size, size);
-        // 目（暗い穴）
-        ctx.fillStyle = "#1a1a1a";
-        ctx.fillRect(12, 18, 14, 14);
-        ctx.fillRect(38, 18, 14, 14);
-        // 鼻穴
-        ctx.fillRect(28, 34, 8, 8);
-        // 歯
-        ctx.fillStyle = "#e8e8d8";
-        for (let tx = 14; tx < 50; tx += 8) {
-          ctx.fillRect(tx, 48, 6, 8);
-        }
-        ctx.fillStyle = "#2a2a2a";
-        for (let tx = 18; tx < 50; tx += 8) {
-          ctx.fillRect(tx, 48, 4, 8);
-        }
+        base16('#c4c4c4', '#a9a9a9', '#d6d6d6');
+        P(2, 5, 4, 4, '#141414'); P(10, 5, 4, 4, '#141414');  // 大きな眼窩
+        P(7, 9, 2, 3, '#1c1c1c');                              // 鼻穴
+        P(3, 13, 10, 3, '#d8d8d8');                            // 歯
+        for (let x = 4; x < 13; x += 2) P(x, 13, 1, 3, '#6a6a6a');
+        P(3, 12, 10, 1, '#8a8a8a');
       } else if (type === 'spider') {
-        // 甲殻の地(毛の縞入り)
-        ctx.fillStyle = "#342d29";
-        ctx.fillRect(0, 0, size, size);
-        let ss = 9851; const srnd = () => { ss = (Math.imul(ss, 1664525) + 1013904223) >>> 0; return ss / 4294967296; };
-        ctx.fillStyle = "rgba(0,0,0,0.18)";
-        for (let y = 2; y < size; y += 4) for (let x = 0; x < size; x++) if (srnd() < 0.7) ctx.fillRect(x, y, 2, 2);
-        ctx.fillStyle = "rgba(120,100,90,0.12)";
-        for (let y = 4; y < size; y += 4) for (let x = 0; x < size; x++) if (srnd() < 0.5) ctx.fillRect(x, y, 2, 2);
-        // 主眼(大きい)2つ: 赤系の輝き
-        for (const ex of [12, 38]) {
-          ctx.fillStyle = "#7a1414"; ctx.fillRect(ex, 12, 14, 14);
-          ctx.fillStyle = "#cc1a1a"; ctx.fillRect(ex + 2, 14, 10, 10);
-          ctx.fillStyle = "#ff4444"; ctx.fillRect(ex + 4, 16, 5, 5);
-          ctx.fillStyle = "#ffd0d0"; ctx.fillRect(ex + 9, 15, 3, 3);
-        }
-        // 副眼(小さい)6つ: 弧状に並ぶ
-        ctx.fillStyle = "#a81818";
-        ctx.fillRect(4, 26, 6, 6); ctx.fillRect(16, 30, 6, 6); ctx.fillRect(26, 32, 6, 6);
-        ctx.fillRect(32, 32, 6, 6); ctx.fillRect(42, 30, 6, 6); ctx.fillRect(54, 26, 6, 6);
-        ctx.fillStyle = "#ff6666";
-        ctx.fillRect(5, 27, 2, 2); ctx.fillRect(17, 31, 2, 2); ctx.fillRect(43, 31, 2, 2); ctx.fillRect(55, 27, 2, 2);
-        // 鋏角(口周り): 下部に暗い帯 + 牙の付け根
-        ctx.fillStyle = "#221b17";
-        ctx.fillRect(10, 46, 44, 18);
-        ctx.fillStyle = "#171210";
-        ctx.fillRect(14, 50, 12, 12); ctx.fillRect(38, 50, 12, 12);
-        ctx.fillStyle = "#4a3a30";
-        ctx.fillRect(16, 52, 4, 8); ctx.fillRect(44, 52, 4, 8);
+        base16('#37302b', '#2a2420', '#463c35');
+        // 赤い目8つ: 中央の主眼2つ+周りの副眼(本家は顔の下半分に集まる)
+        P(5, 8, 3, 3, '#c81e1e'); P(8, 8, 3, 3, '#c81e1e');
+        P(6, 9, 1, 1, '#ff7a6a'); P(9, 9, 1, 1, '#ff7a6a');
+        P(2, 9, 2, 2, '#a81818'); P(12, 9, 2, 2, '#a81818');
+        P(3, 6, 2, 2, '#a81818'); P(11, 6, 2, 2, '#a81818');
+        P(6, 5, 1, 1, '#8a1414'); P(9, 5, 1, 1, '#8a1414');
+        P(4, 13, 3, 3, '#241d19'); P(9, 13, 3, 3, '#241d19'); // 鋏角
       } else if (type === 'enderman') {
-        ctx.fillStyle = "#161616";
-        ctx.fillRect(0, 0, size, size);
-        // Purple glowing eyes
-        ctx.fillStyle = "#ff00ff";
-        ctx.fillRect(10, 26, 16, 6);
-        ctx.fillRect(38, 26, 16, 6);
-        ctx.fillStyle = "#cc00cc";
-        ctx.fillRect(12, 28, 12, 2);
-        ctx.fillRect(40, 28, 12, 2);
+        base16('#141414', '#0c0c0c', '#1f1a1f');
+        P(2, 7, 4, 2, '#a020d8'); P(10, 7, 4, 2, '#a020d8'); // 紫に光る横長の目
+        P(3, 7, 2, 1, '#d070ff'); P(11, 7, 2, 1, '#d070ff');
       } else if (type === 'witch') {
-        ctx.fillStyle = "#c5a571";
-        ctx.fillRect(0, 0, size, size);
-        // Wart nose
-        ctx.fillStyle = "#6b8a3f";
-        ctx.fillRect(26, 30, 12, 12);
-        ctx.fillRect(28, 42, 8, 4);
-        // Eyes (purple)
-        ctx.fillStyle = "#7a30b0";
-        ctx.fillRect(12, 20, 12, 8);
-        ctx.fillRect(40, 20, 12, 8);
-        ctx.fillStyle = "#1a1a1a";
-        ctx.fillRect(16, 22, 6, 4);
-        ctx.fillRect(44, 22, 6, 4);
-        // Hat brim (dark)
-        ctx.fillStyle = "#1a0a2e";
-        ctx.fillRect(0, 0, size, 12);
+        base16('#c9a06b', '#b28a56', '#dbb57e');
+        P(1, 4, 14, 2, '#3a2a1c');                              // つながった眉
+        P(3, 7, 2, 2, '#f0f0f0'); P(4, 7, 1, 2, '#6a2a9a');    // 紫の目
+        P(11, 7, 2, 2, '#f0f0f0'); P(11, 7, 1, 2, '#6a2a9a');
+        P(6, 13, 4, 1, '#7a5a3a');                              // 口(鼻とイボは3D)
       } else if (type === 'slime') {
-        ctx.fillStyle = "#51a03e";
-        ctx.fillRect(0, 0, size, size);
-        ctx.fillStyle = "rgba(255,255,255,0.15)";
-        ctx.fillRect(0, 0, size, size);
-        // Smiley face
-        ctx.fillStyle = "#1a3a10";
-        ctx.fillRect(14, 18, 10, 10);
-        ctx.fillRect(40, 18, 10, 10);
-        ctx.fillRect(18, 40, 28, 6);
-        ctx.fillRect(16, 44, 4, 4);
-        ctx.fillRect(44, 44, 4, 4);
+        base16('#5aa844', '#4c9338', '#6cbc54');
+        P(4, 6, 2, 3, '#1e3d16'); P(10, 6, 2, 3, '#1e3d16'); // 縦長の目
+        P(7, 11, 2, 2, '#1e3d16');                            // 小さい口
       } else if (type === 'phantom') {
-        ctx.fillStyle = "#4d5b8c";
-        ctx.fillRect(0, 0, size, size);
-        // Green glowing eyes
-        ctx.fillStyle = "#44ff44";
-        ctx.fillRect(12, 24, 14, 8);
-        ctx.fillRect(38, 24, 14, 8);
-        ctx.fillStyle = "#22aa22";
-        ctx.fillRect(14, 26, 10, 4);
-        ctx.fillRect(40, 26, 10, 4);
-        // Dark mouth
-        ctx.fillStyle = "#1a1a2e";
-        ctx.fillRect(20, 40, 24, 8);
+        base16('#46557e', '#39466a', '#55658e');
+        P(3, 7, 3, 2, '#7ee787'); P(10, 7, 3, 2, '#7ee787'); // 緑に光る目
+        P(6, 12, 4, 1, '#232c48');
       } else if (type === 'ghast') {
-        ctx.fillStyle = "#e8e8e8";
-        ctx.fillRect(0, 0, size, size);
-        // Sad face with closed eyes and open mouth
-        ctx.fillStyle = "#4a4a4a";
-        // Eyes (closed, line shape)
-        ctx.fillRect(10, 20, 14, 3); ctx.fillRect(14, 18, 4, 4);
-        ctx.fillRect(40, 20, 14, 3); ctx.fillRect(48, 18, 4, 4);
-        // Mouth (open rectangle, dark)
-        ctx.fillStyle = "#2a2a2a";
-        ctx.fillRect(22, 36, 20, 16);
-        ctx.fillStyle = "#1a1a1a";
-        ctx.fillRect(24, 38, 16, 12);
-        // Tears
-        ctx.fillStyle = "#6a6a6a";
-        ctx.fillRect(12, 26, 4, 8);
-        ctx.fillRect(50, 26, 4, 8);
-      } else if (type === 'piglin') {
-        ctx.fillStyle = "#d4a060";
-        ctx.fillRect(0, 0, size, size);
-        // Eyes
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(10, 18, 12, 10); ctx.fillRect(42, 18, 12, 10);
-        ctx.fillStyle = "#1a1a1a";
-        ctx.fillRect(14, 20, 6, 6); ctx.fillRect(46, 20, 6, 6);
-        // Pig snout
-        ctx.fillStyle = "#c08050";
-        ctx.fillRect(22, 32, 20, 14);
-        ctx.fillStyle = "#8a5a3a";
-        ctx.fillRect(26, 36, 5, 5); ctx.fillRect(33, 36, 5, 5);
-        // Tusks
-        ctx.fillStyle = "#f0e8d8";
-        ctx.fillRect(18, 44, 5, 8); ctx.fillRect(41, 44, 5, 8);
-        // Ear (left, top of head)
-        ctx.fillStyle = "#c09050";
-        ctx.fillRect(2, 4, 10, 14); ctx.fillRect(52, 4, 10, 14);
-        ctx.fillStyle = "#d4a060";
-        ctx.fillRect(4, 6, 6, 10); ctx.fillRect(54, 6, 6, 10);
-      } else if (type === 'vindicator') {
-        ctx.fillStyle = "#9a9a9a";
-        ctx.fillRect(0, 0, size, size);
-        // Eyebrows (angry)
-        ctx.fillStyle = "#3a2a1a";
-        ctx.fillRect(8, 12, 16, 4); ctx.fillRect(40, 12, 16, 4);
-        // Eyes
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(12, 18, 10, 8); ctx.fillRect(42, 18, 10, 8);
-        ctx.fillStyle = "#4a4a4a";
-        ctx.fillRect(16, 20, 4, 4); ctx.fillRect(46, 20, 4, 4);
-        // Nose
-        ctx.fillStyle = "#8a7a6a";
-        ctx.fillRect(26, 24, 12, 14);
-        // Mouth (grimace)
-        ctx.fillStyle = "#3a2a1a";
-        ctx.fillRect(22, 44, 20, 4);
-      } else if (type === 'evoker') {
-        ctx.fillStyle = "#1a1a2a";
-        ctx.fillRect(0, 0, size, size);
-        // Dark hood
-        ctx.fillStyle = "#0a0a1a";
-        ctx.fillRect(0, 0, size, 16);
-        // Pale face
-        ctx.fillStyle = "#c0b8a0";
-        ctx.fillRect(8, 16, 48, 40);
-        // Eyes (glowing)
-        ctx.fillStyle = "#ffaa00";
-        ctx.fillRect(14, 22, 10, 8); ctx.fillRect(40, 22, 10, 8);
-        ctx.fillStyle = "#ff6600";
-        ctx.fillRect(16, 24, 6, 4); ctx.fillRect(42, 24, 6, 4);
-        // Nose
-        ctx.fillStyle = "#a09880";
-        ctx.fillRect(28, 30, 8, 10);
-        // Mouth
-        ctx.fillStyle = "#3a2a2a";
-        ctx.fillRect(24, 46, 16, 4);
+        base16('#ececec', '#d8d8d8', '#f8f8f8');
+        // 閉じた目・涙の跡・開いた口
+        P(3, 6, 3, 1, '#4a4a4a'); P(10, 6, 3, 1, '#4a4a4a');
+        P(3, 5, 1, 1, '#4a4a4a'); P(12, 5, 1, 1, '#4a4a4a');
+        P(4, 7, 1, 4, '#9a9a9a'); P(11, 7, 1, 4, '#9a9a9a');
+        P(6, 10, 4, 4, '#3a3a3a'); P(7, 11, 2, 2, '#1c1c1c');
+      } else if (type === 'piglin' || type === 'piglin_brute' || type === 'zombie_piglin') {
+        const brute = type === 'piglin_brute', zp = type === 'zombie_piglin';
+        base16(zp ? '#c99a68' : '#c99a68', '#b08254', '#dcb07c');
+        if (zp) { P(1, 2, 4, 5, '#5a8a44'); P(11, 8, 4, 4, '#5a8a44'); P(5, 13, 5, 3, '#6a9a4e'); } // 腐敗した緑の斑
+        P(0, 1, 3, 5, '#b08254'); P(13, 1, 3, 5, '#b08254');   // 耳
+        if (brute) { P(2, 4, 5, 1, '#4a2c18'); P(9, 4, 5, 1, '#4a2c18'); } // 怒り眉
+        P(3, 6, 2, 2, '#f0f0f0'); P(4, 6, 1, 2, brute ? '#8a1a1a' : '#1c1c1c');
+        P(11, 6, 2, 2, '#f0f0f0'); P(11, 6, 1, 2, brute ? '#8a1a1a' : '#1c1c1c');
+        P(5, 9, 6, 4, '#b98a5c');                                // 鼻
+        P(6, 10, 1, 2, '#6e4a2c'); P(9, 10, 1, 2, '#6e4a2c');
+        P(4, 12, 2, 3, '#efe6d0'); P(10, 12, 2, 3, '#efe6d0');  // 牙
+        P(6, 14, 4, 1, '#7a5636');
+      } else if (type === 'vindicator' || type === 'evoker' || type === 'pillager') {
+        base16('#b8a888', '#a08e6e', '#cabc9c');
+        if (type === 'evoker') { P(0, 0, 16, 3, '#23232e'); P(0, 0, 2, 16, '#23232e'); P(14, 0, 2, 16, '#23232e'); }
+        P(1, 4, 14, 2, '#3a2c1c');                              // つながった眉(イリジャーは太い)
+        P(3, 7, 2, 2, '#f0f0f0'); P(4, 7, 1, 2, '#3a4a3a');
+        P(11, 7, 2, 2, '#f0f0f0'); P(11, 7, 1, 2, '#3a4a3a');
+        P(7, 9, 2, 4, '#a08e6e');                               // 鼻
+        P(6, 14, 4, 1, '#6e5a40');
       } else if (type === 'blaze') {
-        ctx.fillStyle = "#f0a020";
-        ctx.fillRect(0, 0, size, size);
-        // Glowing yellow eyes
-        ctx.fillStyle = "#ffff44";
-        ctx.fillRect(12, 20, 12, 10); ctx.fillRect(40, 20, 12, 10);
-        ctx.fillStyle = "#ffdd00";
-        ctx.fillRect(14, 22, 8, 6); ctx.fillRect(42, 22, 8, 6);
-        // Dark mouth
-        ctx.fillStyle = "#3a2000";
-        ctx.fillRect(20, 40, 24, 10);
-        ctx.fillStyle = "#2a1800";
-        ctx.fillRect(22, 42, 20, 6);
+        base16('#e8a41c', '#c98412', '#f8bc3c');
+        P(3, 6, 3, 3, '#3a2408'); P(10, 6, 3, 3, '#3a2408');   // 黒い目
+        P(4, 6, 1, 1, '#ffe89a'); P(11, 6, 1, 1, '#ffe89a');
+        P(5, 11, 6, 3, '#3a2408');                              // 開いた口
+        P(6, 12, 4, 1, '#7a4a10');
       } else if (type === 'wither_skeleton') {
-        ctx.fillStyle = "#2a2a2a";
-        ctx.fillRect(0, 0, size, size);
-        // Glowing gray eyes
-        ctx.fillStyle = "#888888";
-        ctx.fillRect(12, 20, 10, 8); ctx.fillRect(42, 20, 10, 8);
-        ctx.fillStyle = "#aaaaaa";
-        ctx.fillRect(14, 22, 6, 4); ctx.fillRect(44, 22, 6, 4);
-        // Nose
-        ctx.fillStyle = "#1a1a1a";
-        ctx.fillRect(28, 30, 8, 8);
-        // Mouth
-        ctx.fillStyle = "#1a1a1a";
-        ctx.fillRect(20, 42, 24, 6);
-        ctx.fillRect(22, 46, 4, 4); ctx.fillRect(30, 46, 4, 4); ctx.fillRect(38, 46, 4, 4);
+        base16('#2e2e2e', '#1e1e1e', '#3e3e3e');
+        P(2, 5, 4, 4, '#0c0c0c'); P(10, 5, 4, 4, '#0c0c0c');
+        P(7, 9, 2, 3, '#0c0c0c');
+        P(3, 13, 10, 3, '#4a4a4a');
+        for (let x = 4; x < 13; x += 2) P(x, 13, 1, 3, '#141414');
       } else if (type === 'magma_cube') {
-        ctx.fillStyle = "#3a2020";
-        ctx.fillRect(0, 0, size, size);
-        // Glowing orange eyes
-        ctx.fillStyle = "#ff6600";
-        ctx.fillRect(12, 20, 10, 10); ctx.fillRect(42, 20, 10, 10);
-        ctx.fillStyle = "#ff4400";
-        ctx.fillRect(14, 22, 6, 6); ctx.fillRect(44, 22, 6, 6);
-        // Lava cracks
-        ctx.fillStyle = "#ff4400";
-        ctx.fillRect(4, 10, 2, 20); ctx.fillRect(58, 14, 2, 18);
-        ctx.fillRect(20, 50, 24, 2); ctx.fillRect(10, 38, 16, 2);
-        ctx.fillStyle = "#ff6600";
-        ctx.fillRect(40, 44, 18, 2); ctx.fillRect(2, 36, 2, 16);
-      } else if (type === 'hoglin') {
-        ctx.fillStyle = "#6a4030";
-        ctx.fillRect(0, 0, size, size);
-        // Red eyes
-        ctx.fillStyle = "#ff2222";
-        ctx.fillRect(10, 16, 10, 8); ctx.fillRect(44, 16, 10, 8);
-        ctx.fillStyle = "#cc0000";
-        ctx.fillRect(12, 18, 6, 4); ctx.fillRect(46, 18, 6, 4);
-        // Pig snout
-        ctx.fillStyle = "#8a5030";
-        ctx.fillRect(20, 28, 24, 14);
-        ctx.fillStyle = "#5a3020";
-        ctx.fillRect(24, 32, 6, 6); ctx.fillRect(34, 32, 6, 6);
-        // Large tusks
-        ctx.fillStyle = "#e8e0d0";
-        ctx.fillRect(14, 40, 6, 14); ctx.fillRect(44, 40, 6, 14);
-        ctx.fillStyle = "#d8d0c0";
-        ctx.fillRect(16, 42, 4, 10); ctx.fillRect(44, 42, 4, 10);
+        base16('#3a2018', '#2a140e', '#4c2c20');
+        P(3, 6, 3, 3, '#ff7a1a'); P(10, 6, 3, 3, '#ff7a1a');   // 光る目
+        P(4, 7, 1, 1, '#ffd23c'); P(11, 7, 1, 1, '#ffd23c');
+        P(2, 12, 5, 1, '#e85a10'); P(9, 13, 5, 1, '#e85a10');  // 溶岩の割れ目
+        P(6, 3, 4, 1, '#c94a0e');
+      } else if (type === 'hoglin' || type === 'zoglin') {
+        base16(type === 'zoglin' ? '#c8a0a0' : '#6e4630', '#5a3826', '#7e543a');
+        P(3, 5, 2, 2, '#e8e0d0'); P(4, 5, 1, 2, '#8a1a1a');
+        P(11, 5, 2, 2, '#e8e0d0'); P(11, 5, 1, 2, '#8a1a1a');
+        P(5, 9, 6, 4, '#7e543a');                                // 鼻
+        P(6, 10, 1, 2, '#3d2416'); P(9, 10, 1, 2, '#3d2416');
+        P(3, 11, 2, 4, '#efe6d0'); P(11, 11, 2, 4, '#efe6d0');  // 大きな牙
       } else if (type === 'strider') {
-        ctx.fillStyle = "#8a2020";
-        ctx.fillRect(0, 0, size, size);
-        // Small white sad eyes
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(14, 22, 8, 8); ctx.fillRect(42, 22, 8, 8);
-        ctx.fillStyle = "#1a1a1a";
-        ctx.fillRect(16, 26, 4, 4); ctx.fillRect(44, 26, 4, 4);
-        // Sad mouth (downturned)
-        ctx.fillStyle = "#4a1010";
-        ctx.fillRect(24, 44, 16, 4);
-        ctx.fillRect(22, 42, 4, 4); ctx.fillRect(38, 42, 4, 4);
-      } else if (type === 'piglin_brute') {
-        ctx.fillStyle = "#c49050";
-        ctx.fillRect(0, 0, size, size);
-        // Angry red-tinted eyes
-        ctx.fillStyle = "#ff4444";
-        ctx.fillRect(10, 18, 12, 10); ctx.fillRect(42, 18, 12, 10);
-        ctx.fillStyle = "#cc2222";
-        ctx.fillRect(14, 20, 6, 6); ctx.fillRect(46, 20, 6, 6);
-        // Angry eyebrows
-        ctx.fillStyle = "#4a2a1a";
-        ctx.fillRect(8, 14, 16, 4); ctx.fillRect(40, 14, 16, 4);
-        // Pig snout
-        ctx.fillStyle = "#a07040";
-        ctx.fillRect(22, 32, 20, 14);
-        ctx.fillStyle = "#7a4a2a";
-        ctx.fillRect(26, 36, 5, 5); ctx.fillRect(33, 36, 5, 5);
-        // Tusks
-        ctx.fillStyle = "#f0e8d8";
-        ctx.fillRect(18, 44, 5, 8); ctx.fillRect(41, 44, 5, 8);
-        // Ears
-        ctx.fillStyle = "#b08040";
-        ctx.fillRect(2, 4, 10, 14); ctx.fillRect(52, 4, 10, 14);
-        ctx.fillStyle = "#c49050";
-        ctx.fillRect(4, 6, 6, 10); ctx.fillRect(54, 6, 6, 10);
-      } else if (type === 'zombie_piglin') {
-        ctx.fillStyle = "#d4a07a";
-        ctx.fillRect(0, 0, size, size);
-        // Green rot patches
-        ctx.fillStyle = "#5fbf4a";
-        ctx.fillRect(6, 10, 14, 18); ctx.fillRect(44, 16, 12, 14);
-        ctx.fillRect(20, 42, 18, 10);
-        // Eyes (angry red)
-        ctx.fillStyle = "#ff2222";
-        ctx.fillRect(12, 20, 10, 8); ctx.fillRect(42, 20, 10, 8);
-        ctx.fillStyle = "#1a1a1a";
-        ctx.fillRect(16, 22, 4, 4); ctx.fillRect(46, 22, 4, 4);
-        // Pig snout
-        ctx.fillStyle = "#c08060";
-        ctx.fillRect(22, 34, 20, 12);
-        ctx.fillStyle = "#8a5a3a";
-        ctx.fillRect(26, 38, 4, 4); ctx.fillRect(34, 38, 4, 4);
-        // Tusk
-        ctx.fillStyle = "#e8e0d0";
-        ctx.fillRect(20, 46, 4, 6); ctx.fillRect(40, 46, 4, 6);
-      } else if (type === 'husk' || type === 'stray' || type === 'drowned' || type === 'pillager' || type === 'vex' || type === 'warden' || type === 'wither' || type === 'silverfish' || type === 'endermite' || type === 'ender_dragon' || type === 'ravager' || type === 'guardian' || type === 'elder_guardian') {
-        // 追加モブ共通: 種類ごとの底色+汎用顔
-        const fc = ({ husk: '#b8a878', stray: '#c8d8e0', drowned: '#3a9a8a', pillager: '#c0b8a0', vex: '#c8c8c8', warden: '#0e3a3a', wither: '#3a3a3a', silverfish: '#5a5a5a', endermite: '#3a2438', ender_dragon: '#20202e', ravager: '#5a4432', guardian: '#5a8a72', elder_guardian: '#8a9a8a' })[type] || '#888888';
-        ctx.fillStyle = fc;
-        ctx.fillRect(0, 0, size, size);
+        base16('#8a2a26', '#70201c', '#9c3830');
+        P(4, 6, 2, 2, '#f0e8e0'); P(5, 7, 1, 1, '#1c1c1c');    // 悲しげな目
+        P(10, 6, 2, 2, '#f0e8e0'); P(10, 7, 1, 1, '#1c1c1c');
+        P(6, 12, 4, 1, '#4c1410'); P(5, 11, 1, 1, '#4c1410'); P(10, 11, 1, 1, '#4c1410'); // への字口
+      } else if (type === 'husk' || type === 'stray' || type === 'drowned' || type === 'vex' || type === 'warden' || type === 'wither' || type === 'silverfish' || type === 'endermite' || type === 'ender_dragon' || type === 'ravager' || type === 'guardian' || type === 'elder_guardian' || type === 'breeze' || type === 'shulker' || type === 'zombie_villager') {
+        const fc = ({ husk: ['#a8986c', '#8f7d54', '#bcae84'], stray: ['#c4d4da', '#a4b6bc', '#d8e4e8'], drowned: ['#3f8a7a', '#326e60', '#4f9c8a'], vex: ['#c8c8c8', '#ababab', '#dedede'], warden: ['#0e3434', '#082424', '#164646'], wither: ['#333333', '#222222', '#444444'], silverfish: ['#5c5c5c', '#484848', '#707070'], endermite: ['#3a2438', '#2c1a2c', '#4a3048'], ender_dragon: ['#1e1e28', '#14141c', '#2a2a38'], ravager: ['#5c4632', '#483624', '#6e563e'], guardian: ['#5a8a72', '#48705c', '#6c9c84'], elder_guardian: ['#8a9a8a', '#707e70', '#9eae9e'], breeze: ['#9ad0f0', '#7ab8e0', '#bce4fa'], shulker: ['#8a5a9a', '#70487e', '#a06eb2'], zombie_villager: ['#4a7a3c', '#3d6831', '#598c48'] })[type] || ['#888888', '#6e6e6e', '#a0a0a0'];
+        base16(fc[0], fc[1], fc[2]);
         if (type === 'guardian' || type === 'elder_guardian') {
-          // 単眼（大きく中央）
-          ctx.fillStyle = "#ffffff";
-          ctx.fillRect(20, 20, 24, 24);
-          ctx.fillStyle = "#1a1a1a";
-          ctx.fillRect(28, 28, 8, 8);
+          P(5, 5, 6, 6, '#f0f0f0'); P(7, 7, 2, 2, '#141414'); P(6, 12, 4, 1, fc[1]);
         } else if (type === 'warden') {
-          // 暗い体に発光する目
-          ctx.fillStyle = "#40f0f0";
-          ctx.fillRect(12, 24, 12, 8); ctx.fillRect(40, 24, 12, 8);
+          P(6, 10, 4, 3, '#40e8e8'); P(7, 11, 2, 1, '#c8ffff'); // 胸の魂のような発光(顔は目なし)
         } else if (type === 'wither') {
-          // 頭骨風の黒い窪み+発光目
-          ctx.fillStyle = "#111111";
-          ctx.fillRect(10, 16, 18, 16); ctx.fillRect(36, 16, 18, 16);
-          ctx.fillStyle = "#40f0f0";
-          ctx.fillRect(15, 21, 7, 7); ctx.fillRect(42, 21, 7, 7);
+          P(2, 5, 4, 4, '#101010'); P(10, 5, 4, 4, '#101010');
+          P(3, 6, 2, 2, '#d8d8d8'); P(11, 6, 2, 2, '#d8d8d8');
+          P(4, 12, 8, 2, '#101010');
         } else if (type === 'ender_dragon') {
-          // 紫の目+歯
-          ctx.fillStyle = "#c060ff";
-          ctx.fillRect(14, 22, 10, 7); ctx.fillRect(40, 22, 10, 7);
-          ctx.fillStyle = "#e8e8f0";
-          for (let i = 0; i < 5; i++) ctx.fillRect(16 + i * 7, 42, 4, 8);
+          P(3, 6, 3, 2, '#c060ff'); P(10, 6, 3, 2, '#c060ff');
+          for (let i = 0; i < 5; i++) P(3 + i * 2, 12, 1, 3, '#e8e8f0');
+          P(2, 11, 12, 1, '#101018');
+        } else if (type === 'stray') {
+          P(2, 5, 4, 4, '#1c262c'); P(10, 5, 4, 4, '#1c262c');
+          P(7, 9, 2, 3, '#1c262c'); P(3, 13, 10, 3, '#e0ecef');
+          for (let x = 4; x < 13; x += 2) P(x, 13, 1, 3, '#7a8a90');
+        } else if (type === 'ravager') {
+          P(1, 4, 14, 2, '#3a2a1c');
+          P(3, 7, 2, 2, '#e8e0d0'); P(4, 7, 1, 2, '#5a7a3a');
+          P(11, 7, 2, 2, '#e8e0d0'); P(11, 7, 1, 2, '#5a7a3a');
+          P(5, 11, 6, 3, '#483624'); P(6, 12, 1, 1, '#241a10'); P(9, 12, 1, 1, '#241a10');
+        } else if (type === 'breeze') {
+          P(3, 6, 3, 3, '#1c3a4c'); P(10, 6, 3, 3, '#1c3a4c');
+          P(4, 6, 1, 1, '#ffffff'); P(11, 6, 1, 1, '#ffffff');
+          P(6, 12, 4, 1, '#3a6a8a');
+        } else if (type === 'vex') {
+          P(3, 6, 3, 2, '#3a3a3a'); P(10, 6, 3, 2, '#3a3a3a');
+          P(5, 11, 6, 2, '#5a5a5a');
+        } else if (type === 'silverfish' || type === 'endermite') {
+          P(3, 7, 2, 2, '#141414'); P(11, 7, 2, 2, '#141414');
+          P(6, 12, 4, 1, fc[1]);
         } else {
-          // 汎用の目（白目+黒瞳）+口
-          ctx.fillStyle = "#ffffff";
-          ctx.fillRect(14, 20, 12, 10);
-          ctx.fillRect(38, 20, 12, 10);
-          ctx.fillStyle = "#0a0a0a";
-          ctx.fillRect(18, 23, 6, 6);
-          ctx.fillRect(42, 23, 6, 6);
-          ctx.fillRect(28, 40, 8, 6);
+          // husk / drowned / zombie_villager: ゾンビ系の顔
+          P(0, 0, 16, 3, fc[1]);
+          P(3, 6, 2, 2, '#1c2418'); P(11, 6, 2, 2, '#1c2418');
+          P(7, 9, 2, 2, fc[1]); P(6, 12, 4, 1, fc[1]);
         }
       } else { // creeper
-        const camoSpec = (MOB_SKIN_SPECS.creeper && MOB_SKIN_SPECS.creeper.camo) || ['camo', 0x2aa834, 0x1a7a24];
+        const camoSpec = (MOB_SKIN_SPECS.creeper && MOB_SKIN_SPECS.creeper.camo) || ['camo', 0x4c9a3d, 0x2c5e26];
         const camoCanvas = _mobPartTex(camoSpec, 'creeper:face:base').image;
         ctx.imageSmoothingEnabled = false;
         ctx.drawImage(camoCanvas, 0, 0, 16, 16, 0, 0, size, size);
-        // 顔（クリーパーっぽい）
-        ctx.fillStyle = "#0b0b0b";
-        ctx.fillRect(14, 18, 10, 14); // left eye
-        ctx.fillRect(40, 18, 10, 14); // right eye
-        ctx.fillRect(28, 30, 8, 10);  // nose
-        ctx.fillRect(22, 42, 20, 8);  // mouth top
-        ctx.fillRect(18, 42, 6, 18);  // mouth left
-        ctx.fillRect(40, 42, 6, 18);  // mouth right
+        // 本家の顔: 四角い目2つと、鼻から下へ広がる口
+        P(3, 5, 3, 3, '#101010'); P(10, 5, 3, 3, '#101010');
+        P(7, 8, 2, 3, '#101010');
+        P(5, 11, 6, 2, '#101010');
+        P(4, 11, 2, 5, '#101010'); P(10, 11, 2, 5, '#101010');
       }
 
       const tex = new THREE.CanvasTexture(canvas);
@@ -74601,16 +74479,16 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
     function getEnemyMaterials(type) {
       if (enemyMatCache.has(type)) return enemyMatCache.get(type);
       let baseColor, bottomColor;
-      if (type === 'skeleton') { baseColor = 0xd6d6c8; bottomColor = 0xb8b8a8; }
-      else if (type === 'zombie') { baseColor = 0x4bb34a; bottomColor = 0x3b8f39; }
+      if (type === 'skeleton') { baseColor = 0xc4c4c4; bottomColor = 0x9a9a9a; }
+      else if (type === 'zombie') { baseColor = 0x4a7a3c; bottomColor = 0x35592c; }
       else if (type === 'spider') { baseColor = 0x342d29; bottomColor = 0x2a2420; }
       else if (type === 'enderman') { baseColor = 0x161616; bottomColor = 0x0a0a0a; }
-      else if (type === 'witch') { baseColor = 0x340000; bottomColor = 0x200000; }
-      else if (type === 'slime') { baseColor = 0x51a03e; bottomColor = 0x3d7a2e; }
+      else if (type === 'witch') { baseColor = 0xc9a06b; bottomColor = 0xa37c4e; }
+      else if (type === 'slime') { baseColor = 0x5aa844; bottomColor = 0x478434; }
       else if (type === 'phantom') { baseColor = 0x4d5b8c; bottomColor = 0x3a4570; }
       else if (type === 'ghast') { baseColor = 0xe8e8e8; bottomColor = 0xc8c8c8; }
       else if (type === 'piglin') { baseColor = 0xd4a060; bottomColor = 0xb08040; }
-      else if (type === 'vindicator') { baseColor = 0x9a9a9a; bottomColor = 0x6a6a6a; }
+      else if (type === 'vindicator') { baseColor = 0xb8a888; bottomColor = 0x8f7f66; }
       else if (type === 'evoker') { baseColor = 0x1a1a2a; bottomColor = 0x0a0a1a; }
       else if (type === 'zombie_piglin') { baseColor = 0xd4a07a; bottomColor = 0xb08060; }
       else if (type === 'blaze') { baseColor = 0xf0a020; bottomColor = 0xc08010; }
@@ -74632,7 +74510,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
       else if (type === 'warden') { baseColor = 0x0e3a3a; bottomColor = 0x0a2828; }
       else if (type === 'wither') { baseColor = 0x3a3a3a; bottomColor = 0x1a1a1a; }
       else if (type === 'ender_dragon') { baseColor = 0x20202e; bottomColor = 0x141420; }
-      else { baseColor = 0x1f9e2e; bottomColor = 0x167322; }
+      else { baseColor = 0x4c9a3d; bottomColor = 0x2c5e26; }
       // 頭部の専用テクスチャ(種類ごとに模様が違う)。顔面(index 4 = pz)以外の5面にも模様を貼る。
       const _headPart = ({ zombie: 'skin', skeleton: 'bone', wither_skeleton: 'bone', spider: 'chitin', enderman: 'skin', witch: 'skin', slime: 'gel', phantom: 'membrane', ghast: 'skin', piglin: 'skin', vindicator: 'skin', evoker: 'robe', blaze: 'ember', magma_cube: 'crust', hoglin: 'hide', strider: 'skin', piglin_brute: 'skin', zombie_piglin: 'skin', creeper: 'camo', shulker: 'shell',
         husk: 'skin', stray: 'bone', drowned: 'skin', silverfish: 'head', endermite: 'head', guardian: 'scale', elder_guardian: 'scale', pillager: 'skin', vex: 'skin', ravager: 'head', warden: 'body', wither: 'bone', ender_dragon: 'head' })[type] || 'skin';
@@ -74694,11 +74572,12 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
       slime: [
         { b: [16, 16, 16], at: [0, 8, 0], m: 'S:gel', alpha: 0.72, k: 'body' },
         { b: [10, 10, 10], at: [0, 8, 0], m: 0x51a03e, k: 'inner' },
-        { b: [14, 14, 1], at: [0, 8, -8.05], m: 'HEAD' },
+        { b: [14, 14, 1], at: [0, 8, -8.05], m: 'HEAD', k: 'facePlate' },
       ],
       magma_cube: [
         { b: [16, 16, 16], at: [0, 8, 0], m: 'HEAD', k: 'body' },
-        { b: [10, 10, 10], at: [0, 8, 0], m: 0xff7a1a, k: 'inner' },
+        { b: [12.5, 12.5, 12.5], at: [0, 8, 0], m: 0x6a2a18, k: 'inner' },
+        { b: [8, 8, 8], at: [0, 8, 0], m: 0xff7a1a },
       ],
       warden: [
         { b: [18, 21, 11], at: [0, 24, 0], m: 'S:body', k: 'body' },
@@ -74709,10 +74588,10 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         { l: [6, 13, 6], at: [4, 13.5, 0], m: 'S:body', k: 'rightLeg' }, { l: [6, 13, 6], at: [-4, 13.5, 0], m: 'S:body', k: 'leftLeg' },
       ],
       enderman: [
-        { b: [8, 12, 4], at: [0, 36, 0], m: 'S:skin', k: 'body' },
-        { b: [8, 8, 8], at: [0, 46, 0], m: 'HEAD', k: 'head' },
-        { l: [2, 30, 2], at: [5, 42, 0], m: 'S:skin', k: 'rightArm' }, { l: [2, 30, 2], at: [-5, 42, 0], m: 'S:skin', k: 'leftArm' },
-        { l: [2, 30, 2], at: [2, 30, 0], m: 'S:skin', k: 'rightLeg' }, { l: [2, 30, 2], at: [-2, 30, 0], m: 'S:skin', k: 'leftLeg' },
+        { b: [8, 12, 4], at: [0, 33, 0], m: 'S:skin', k: 'body' },
+        { b: [8, 8, 8], at: [0, 43, 0], m: 'HEAD', k: 'head' },
+        { l: [2, 28, 2], at: [5, 39, 0], m: 'S:skin', k: 'rightArm' }, { l: [2, 28, 2], at: [-5, 39, 0], m: 'S:skin', k: 'leftArm' },
+        { l: [2, 27, 2], at: [2, 27, 0], m: 'S:skin', k: 'rightLeg' }, { l: [2, 27, 2], at: [-2, 27, 0], m: 'S:skin', k: 'leftLeg' },
       ],
     };
     ENEMY_MODELS.creeper = [
@@ -74723,7 +74602,11 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
     ];
     ENEMY_MODELS.blaze = [
       { b: [8, 8, 8], at: [0, 19, 0], m: 'HEAD', k: 'head' },
-      ...[0, 1, 2].map(i => ({ b: [2, 7, 2], at: [Math.cos(i * 2.09) * 8, 10.5, Math.sin(i * 2.09) * 8], m: 'S:rod', k: 'blazeRods' })),
+      // 本家と同じく12本のロッドが3段の輪になって回る
+      ...[0, 1, 2].flatMap(ring => [0, 1, 2, 3].map(i => {
+        const a = i * Math.PI / 2 + ring * 0.7, rad = 5.5 + ring * 1.6;
+        return { b: [2, 7, 2], at: [Math.cos(a) * rad, 6 + ring * 4.5, Math.sin(a) * rad], m: 'S:rod', k: 'blazeRods' };
+      })),
     ];
     ENEMY_MODELS.ender_dragon = [
       { b: [10, 8, 26], at: [0, 18, 0], m: 'S:body' },
@@ -74739,9 +74622,9 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
     ];
     // 2026-12 追加の敵(頭は 'HEADC:色' = その色の頭に顔)
     ENEMY_MODELS.zombie_villager = [
-      { b: [8, 12, 6], at: [0, 18, 0], m: 0x4a6a3a, k: 'body' }, { b: [8, 6, 6.4], at: [0, 9, 0], m: 0x4a6a3a },
-      { b: [8, 10, 8], at: [0, 29, 0], m: 'HEADC:0x5a9a4a', k: 'head' }, { b: [2, 4, 2], at: [0, 27, -5], m: 0x4a8a3a },
-      { l: [4, 12, 4], at: [6, 24, 0], m: 0x4a6a3a, k: 'rightArm' }, { l: [4, 12, 4], at: [-6, 24, 0], m: 0x4a6a3a, k: 'leftArm' },
+      { b: [8, 12, 6], at: [0, 18, 0], m: 'S:body', k: 'body' }, { b: [8, 6, 6.4], at: [0, 9, 0], m: 'S:body' },
+      { b: [8, 10, 8], at: [0, 29, 0], m: 'HEADC:0x4a7a3c', k: 'head' }, { b: [2, 4, 2], at: [0, 27, -5], m: 0x406e34 },
+      { l: [4, 12, 4], at: [6, 24, 0], m: 'S:arms', k: 'rightArm' }, { l: [4, 12, 4], at: [-6, 24, 0], m: 'S:arms', k: 'leftArm' },
       { l: [4, 12, 4], at: [2, 12, 0], m: 0x3a3a5a, k: 'rightLeg' }, { l: [4, 12, 4], at: [-2, 12, 0], m: 0x3a3a5a, k: 'leftLeg' },
     ];
     ENEMY_MODELS.zoglin = ENEMY_MODELS.hoglin.map(p => {
@@ -74785,6 +74668,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         const kind = p.l ? 'l' : p.w ? 'w' : 'b';
         const s = p.l || p.w || p.b;
         const g = new THREE.BoxGeometry(s[0] * PX, s[1] * PX, s[2] * PX);
+        _fixMobBoxUV(g, s[0] / 16, s[1] / 16, s[2] / 16, (p.m === 'HEAD' || (typeof p.m === 'string' && p.m.startsWith('HEADC:'))) ? 4 : -1);
         if (kind === 'l') g.translate(0, -s[1] * PX / 2, 0);                         // 付け根が原点
         if (kind === 'w') g.translate((p.at[0] >= 0 ? 1 : -1) * s[0] * PX / 2, 0, 0); // 体側の端が原点
         const mesh = new THREE.Mesh(g, matOf(p.m, p.alpha));
@@ -74803,7 +74687,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
 
     // 敵が手に持つ物(本家と同じ持ち物。箱で作る)。腕の先(手)に付けるので、腕を前に出すと物も前を向く
     const ENEMY_HELD = { skeleton: 'bow', stray: 'bow', bogged: 'bow', wither_skeleton: 'stoneSword', pillager: 'crossbow', vindicator: 'ironAxe',
-      piglin: 'goldSword', zombie_piglin: 'goldSword', piglin_brute: 'goldAxe' };
+      piglin: 'goldSword', zombie_piglin: 'goldSword', piglin_brute: 'goldAxe', vex: 'ironSword' };
     function _enemyHeldItem(kind) {
       const g = new THREE.Group();
       const box = (w, h, d, x, y, z, col, rx) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mobSkinMat(col)); m.position.set(x, y, z); if (rx) m.rotation.x = rx; g.add(m); return m; };
@@ -74819,7 +74703,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         box(0.5, 0.04, 0.05, 0, 0, 0.28, 0x6a6a72);
         box(0.48, 0.01, 0.01, 0, 0, 0.22, STR);
       } else {
-        const metal = { stoneSword: 0x8a8a90, goldSword: 0xf0c030, ironAxe: 0xd4d4d8, goldAxe: 0xf0c030 }[kind];
+        const metal = { stoneSword: 0x8a8a90, goldSword: 0xf0c030, ironAxe: 0xd4d4d8, goldAxe: 0xf0c030, ironSword: 0xd8d8e0 }[kind];
         if (/Sword/.test(kind)) {
           box(0.04, 0.04, 0.16, 0, 0, 0.04, WOOD);            // 柄
           box(0.18, 0.04, 0.04, 0, 0, 0.13, 0x5a3a1a);        // つば
@@ -74833,8 +74717,9 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
     }
     function createEnemyMesh(type) {
       if (ENEMY_MODELS[type]) return buildEnemyModel(type); // 新しい形(箱の組み合わせ)
-      if (type === 'cave_spider') { const g = _tintGroup(_createEnemyMeshOld('spider'), 0x6a9ab8); g.scale.setScalar(0.7); return g; }
+      if (type === 'cave_spider') { const g = _tintGroup(_createEnemyMeshOld('spider'), 0x6a9ab8); _fixMobGroupUV(g, 4); g.scale.setScalar(0.7); return g; }
       const group = type === 'bogged' ? _tintGroup(_createEnemyMeshOld('skeleton'), 0x9ab878) : _createEnemyMeshOld(type);
+      _fixMobGroupUV(group, 4);
       const kind = ENEMY_HELD[type], arm = group.userData && group.userData.rightArm;
       if (kind && arm && arm.geometry) {
         arm.geometry.computeBoundingBox();
@@ -74848,8 +74733,8 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
       const group = new THREE.Group();
 
       if (type === 'zombie') {
-        const shirtColor = 0x00aaaa;
-        const pantsColor = 0x3030aa;
+        const shirtColor = 0x0a7a7a;
+        const pantsColor = 0x3a3a7a;
 
         // Minecraftっぽい比率（めり込み防止）
         const HEAD = 0.5;
@@ -74886,7 +74771,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         group.userData.body = body;
 
         // Arms（肩位置から垂れる）
-        const armMat = mobPartMat('zombie', 'shirt', ':arm');
+        const armMat = mobPartMat('zombie', 'arms', ':arm');
 
         const rArmGeo = new THREE.BoxGeometry(0.25, LIMB, 0.25);
         const rArm = new THREE.Mesh(rArmGeo, armMat);
@@ -74922,7 +74807,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
 
         // Legs (thin bones)
         const legMat = mobPartMat('skeleton', 'bone');
-        const rLegGeo = new THREE.BoxGeometry(0.15, LIMB, 0.15);
+        const rLegGeo = new THREE.BoxGeometry(0.13, LIMB, 0.13);
         const rLeg = new THREE.Mesh(rLegGeo, legMat);
         rLeg.geometry.translate(0, -LIMB / 2, 0);
         rLeg.position.set(0.1, LIMB, 0);
@@ -74930,7 +74815,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         group.add(rLeg);
         group.userData.rightLeg = rLeg;
 
-        const lLegGeo = new THREE.BoxGeometry(0.15, LIMB, 0.15);
+        const lLegGeo = new THREE.BoxGeometry(0.13, LIMB, 0.13);
         const lLeg = new THREE.Mesh(lLegGeo, legMat);
         lLeg.geometry.translate(0, -LIMB / 2, 0);
         lLeg.position.set(-0.1, LIMB, 0);
@@ -74948,7 +74833,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
 
         // Arms (thin bones)
         const armMat = mobPartMat('skeleton', 'bone', ':arm');
-        const rArmGeo = new THREE.BoxGeometry(0.15, LIMB, 0.15);
+        const rArmGeo = new THREE.BoxGeometry(0.13, LIMB, 0.13);
         const rArm = new THREE.Mesh(rArmGeo, armMat);
         rArm.geometry.translate(0, -LIMB / 2, 0);
         rArm.position.set(0.325, LIMB + BODY_H, 0);
@@ -74956,7 +74841,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         group.add(rArm);
         group.userData.rightArm = rArm;
 
-        const lArmGeo = new THREE.BoxGeometry(0.15, LIMB, 0.15);
+        const lArmGeo = new THREE.BoxGeometry(0.13, LIMB, 0.13);
         const lArm = new THREE.Mesh(lArmGeo, armMat);
         lArm.geometry.translate(0, -LIMB / 2, 0);
         lArm.position.set(-0.325, LIMB + BODY_H, 0);
@@ -75021,20 +74906,20 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
             const leg = new THREE.Group();
             leg.position.set(side * 0.27, 0.46, HIP_Z[li]);
             // 大腿節: 外上側へ(膝が体より高くなるアーチ)
-            const femur = new THREE.Mesh(new THREE.BoxGeometry(femurLen, 0.07, 0.07), legMat);
+            const femur = new THREE.Mesh(new THREE.BoxGeometry(femurLen, 0.09, 0.09), legMat);
             femur.geometry.translate(side * femurLen / 2, 0, 0);
             femur.rotation.z = side * 0.7;
             femur.castShadow = true;
             leg.add(femur);
             // 脛節: 膝から下へ
-            const tibia = new THREE.Mesh(new THREE.BoxGeometry(tibiaLen, 0.06, 0.06), mat);
+            const tibia = new THREE.Mesh(new THREE.BoxGeometry(tibiaLen, 0.08, 0.08), mat);
             tibia.geometry.translate(side * tibiaLen / 2, 0, 0);
             tibia.position.set(side * femurLen, 0, 0);
             tibia.rotation.z = side * (-1.75 - li * 0.08);
             tibia.castShadow = true;
             femur.add(tibia);
             // 跗節(足先): 地面へ
-            const tarsus = new THREE.Mesh(new THREE.BoxGeometry(tarLen, 0.05, 0.05), mat);
+            const tarsus = new THREE.Mesh(new THREE.BoxGeometry(tarLen, 0.06, 0.06), mat);
             tarsus.geometry.translate(side * tarLen / 2, 0, 0);
             tarsus.position.set(side * tibiaLen, 0, 0);
             tarsus.rotation.z = side * -0.3;
@@ -75048,12 +74933,12 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         const limbMat = mobPartMat('enderman', 'skin');
         const BODY_H = 1.0; const LIMB = 1.2; const HEAD = 0.45;
         // Legs
-        const rLegGeo = new THREE.BoxGeometry(0.15, LIMB, 0.15);
+        const rLegGeo = new THREE.BoxGeometry(0.13, LIMB, 0.13);
         const rLeg = new THREE.Mesh(rLegGeo, limbMat);
         rLeg.geometry.translate(0, -LIMB/2, 0);
         rLeg.position.set(0.1, LIMB, 0);
         rLeg.castShadow = true; group.add(rLeg); group.userData.rightLeg = rLeg;
-        const lLegGeo = new THREE.BoxGeometry(0.15, LIMB, 0.15);
+        const lLegGeo = new THREE.BoxGeometry(0.13, LIMB, 0.13);
         const lLeg = new THREE.Mesh(lLegGeo, limbMat);
         lLeg.geometry.translate(0, -LIMB/2, 0);
         lLeg.position.set(-0.1, LIMB, 0);
@@ -75081,7 +74966,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         head.castShadow = true; group.add(head); group.userData.head = head;
 
       } else if (type === 'witch') {
-        const robeColor = 0x340000;
+        const robeColor = 0x3d2b4d;
         const skinColor = 0xc5a571;
         const robeMat = mobPartMat('witch', 'robe');
         const skinMat = mobPartMat('witch', 'skin');
@@ -75094,10 +74979,12 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         const lLeg = new THREE.Mesh(legGeo.clone(), robeMat);
         lLeg.geometry.translate(0, -LIMB/2, 0); lLeg.position.set(-0.125, LIMB, 0);
         lLeg.castShadow = true; group.add(lLeg); group.userData.leftLeg = lLeg;
-        // Body (robe)
+        // Body (robe) + 裾の広がったローブ
         const bodyGeo = new THREE.BoxGeometry(0.5, BODY_H, 0.3);
         const body = new THREE.Mesh(bodyGeo, robeMat);
         body.position.y = LIMB + BODY_H/2; body.castShadow = true; group.add(body);
+        const skirt = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.55, 0.38), robeMat);
+        skirt.position.y = 0.42; skirt.castShadow = true; group.add(skirt);
         // Arms
         const armGeo = new THREE.BoxGeometry(0.25, LIMB, 0.25);
         const rArm = new THREE.Mesh(armGeo.clone(), robeMat);
@@ -75111,14 +74998,23 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         const head = new THREE.Mesh(headGeo, getEnemyMaterials(type));
         head.position.y = LIMB + BODY_H + HEAD/2; head.castShadow = true; group.add(head);
         group.userData.head = head;
-        // Hat (cone-like: stacked boxes)
-        const hatMat = new THREE.MeshLambertMaterial({ color: 0x1a0a2e });
-        const brim = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.06, 0.7), hatMat);
+        // 鼻+イボ(村人系の長い鼻)
+        const nose = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.26, 0.13), skinMat);
+        nose.position.set(0, LIMB + BODY_H + HEAD * 0.32, 0.3); group.add(nose);
+        const wart = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 0.07), mobSkinMat(0x5a7a3a));
+        wart.position.set(0.05, LIMB + BODY_H + HEAD * 0.42, 0.37); group.add(wart);
+        // Hat: つば+緑の帯+曲がった先端
+        const hatMat = new THREE.MeshLambertMaterial({ color: 0x241a30 });
+        const brim = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.06, 0.72), hatMat);
         brim.position.y = LIMB + BODY_H + HEAD + 0.03; group.add(brim);
-        const hat1 = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.25, 0.4), hatMat);
-        hat1.position.y = LIMB + BODY_H + HEAD + 0.19; group.add(hat1);
-        const hat2 = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.2), hatMat);
-        hat2.position.y = LIMB + BODY_H + HEAD + 0.44; hat2.rotation.z = 0.3; group.add(hat2);
+        const band = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.09, 0.44), mobSkinMat(0x3f7a3a));
+        band.position.y = LIMB + BODY_H + HEAD + 0.11; group.add(band);
+        const hat1 = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.3, 0.4), hatMat);
+        hat1.position.y = LIMB + BODY_H + HEAD + 0.28; group.add(hat1);
+        const hat2 = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.3, 0.24), hatMat);
+        hat2.position.set(0.05, LIMB + BODY_H + HEAD + 0.55, 0); hat2.rotation.z = 0.35; group.add(hat2);
+        const hat3 = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.24, 0.13), hatMat);
+        hat3.position.set(0.16, LIMB + BODY_H + HEAD + 0.76, 0); hat3.rotation.z = 0.8; group.add(hat3);
 
       } else if (type === 'slime') {
         const slimeMat = new THREE.MeshPhongMaterial({ color: 0x51a03e, map: mobPartMat('slime', 'gel').map, transparent: true, opacity: 0.7 });
@@ -75184,8 +75080,8 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         group.userData.tentacles = [];
         for (let tz = -1; tz <= 1; tz++) {
           for (let tx = -1; tx <= 1; tx++) {
-            const tLen = 1.0 + Math.random() * 1.0;
-            const tGeo = new THREE.BoxGeometry(0.15, tLen, 0.15);
+            const tLen = 1.15 + ((tx + 1) + (tz + 1) * 3) % 3 * 0.18;
+            const tGeo = new THREE.BoxGeometry(0.18, tLen, 0.18);
             const tent = new THREE.Mesh(tGeo, tentMat);
             tent.geometry.translate(0, -tLen / 2, 0);
             tent.position.set(tx * 0.5, 0.5, tz * 0.5);
@@ -75213,7 +75109,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         const body = new THREE.Mesh(bodyGeo, bodyMat);
         body.position.y = LIMB + BODY_H/2; body.castShadow = true; group.add(body);
         // Arms
-        const armMat = mobPartMat('piglin', 'skin');
+        const armMat = mobPartMat('piglin', 'arms', ':arm');
         const rArmGeo = new THREE.BoxGeometry(0.25, LIMB, 0.25);
         const rArm = new THREE.Mesh(rArmGeo, armMat);
         rArm.geometry.translate(0, -LIMB/2, 0); rArm.position.set(0.375, LIMB + BODY_H, 0);
@@ -75227,12 +75123,6 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         const head = new THREE.Mesh(headGeo, getEnemyMaterials(type));
         head.position.y = LIMB + BODY_H + HEAD/2; head.castShadow = true; group.add(head);
         group.userData.head = head;
-        // Golden crossbow in right hand
-        const xbowMat = new THREE.MeshLambertMaterial({ color: 0xdaa520 });
-        const xbowGeo = new THREE.BoxGeometry(0.08, 0.5, 0.3);
-        const xbow = new THREE.Mesh(xbowGeo, xbowMat);
-        xbow.position.set(0.375, LIMB + BODY_H - 0.5, -0.2);
-        group.add(xbow);
 
       } else if (type === 'vindicator') {
         // ヴィンディケーター: 灰色の服、鉄の斧
@@ -75246,7 +75136,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         const bodyMat = mobPartMats6('vindicator', 'cloth');
         const body = new THREE.Mesh(new THREE.BoxGeometry(0.5,BODY_H,0.25), bodyMat);
         body.position.y=LIMB+BODY_H/2; body.castShadow=true; group.add(body);
-        const armMat = mobPartMat('vindicator', 'skin');
+        const armMat = mobPartMat('vindicator', 'arms', ':arm');
         const rArm = new THREE.Mesh(new THREE.BoxGeometry(0.25,LIMB,0.25), armMat);
         rArm.geometry.translate(0,-LIMB/2,0); rArm.position.set(0.375,LIMB+BODY_H,0); rArm.castShadow=true; group.add(rArm); group.userData.rightArm=rArm;
         const lArm = new THREE.Mesh(new THREE.BoxGeometry(0.25,LIMB,0.25), armMat);
@@ -75255,8 +75145,6 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         head.position.y=LIMB+BODY_H+HEAD/2; head.castShadow=true; group.add(head); group.userData.head=head;
         // Iron axe
         const axeMat = new THREE.MeshLambertMaterial({ color: 0xcccccc });
-        const axe = new THREE.Mesh(new THREE.BoxGeometry(0.08,0.7,0.2), axeMat);
-        axe.position.set(0.375,LIMB+BODY_H-0.4,-0.15); group.add(axe);
 
       } else if (type === 'evoker') {
         // エヴォーカー: 暗い紫ローブ
@@ -75269,7 +75157,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         lLeg.geometry.translate(0,-LIMB/2,0); lLeg.position.set(-0.125,LIMB,0); lLeg.castShadow=true; group.add(lLeg); group.userData.leftLeg=lLeg;
         const body = new THREE.Mesh(new THREE.BoxGeometry(0.5,BODY_H,0.3), robeMat);
         body.position.y=LIMB+BODY_H/2; body.castShadow=true; group.add(body);
-        const armMat = mobPartMat('evoker', 'sleeve');
+        const armMat = mobPartMat('evoker', 'sleeve', ':arm');
         const rArm = new THREE.Mesh(new THREE.BoxGeometry(0.25,LIMB,0.25), armMat);
         rArm.geometry.translate(0,-LIMB/2,0); rArm.position.set(0.375,LIMB+BODY_H,0); rArm.castShadow=true; group.add(rArm); group.userData.rightArm=rArm;
         const lArm = new THREE.Mesh(new THREE.BoxGeometry(0.25,LIMB,0.25), armMat);
@@ -75304,22 +75192,20 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         const boneColor = 0x2a2a2a;
         const HEAD = 0.55; const BODY_H = 0.9; const LIMB = 0.9;
         const boneMat = mobPartMat('wither_skeleton', 'bone');
-        const rLeg = new THREE.Mesh(new THREE.BoxGeometry(0.25,LIMB,0.25), boneMat);
+        const rLeg = new THREE.Mesh(new THREE.BoxGeometry(0.16,LIMB,0.16), boneMat);
         rLeg.geometry.translate(0,-LIMB/2,0); rLeg.position.set(0.125,LIMB,0); rLeg.castShadow=true; group.add(rLeg); group.userData.rightLeg=rLeg;
-        const lLeg = new THREE.Mesh(new THREE.BoxGeometry(0.25,LIMB,0.25), boneMat);
+        const lLeg = new THREE.Mesh(new THREE.BoxGeometry(0.16,LIMB,0.16), boneMat);
         lLeg.geometry.translate(0,-LIMB/2,0); lLeg.position.set(-0.125,LIMB,0); lLeg.castShadow=true; group.add(lLeg); group.userData.leftLeg=lLeg;
-        const body = new THREE.Mesh(new THREE.BoxGeometry(0.5,BODY_H,0.25), boneMat);
+        const body = new THREE.Mesh(new THREE.BoxGeometry(0.44,BODY_H,0.22), mobPartMat('wither_skeleton', 'ribs'));
         body.position.y=LIMB+BODY_H/2; body.castShadow=true; group.add(body);
-        const rArm = new THREE.Mesh(new THREE.BoxGeometry(0.25,LIMB,0.25), boneMat);
+        const rArm = new THREE.Mesh(new THREE.BoxGeometry(0.16,LIMB,0.16), boneMat);
         rArm.geometry.translate(0,-LIMB/2,0); rArm.position.set(0.375,LIMB+BODY_H,0); rArm.castShadow=true; group.add(rArm); group.userData.rightArm=rArm;
-        const lArm = new THREE.Mesh(new THREE.BoxGeometry(0.25,LIMB,0.25), boneMat);
+        const lArm = new THREE.Mesh(new THREE.BoxGeometry(0.16,LIMB,0.16), boneMat);
         lArm.geometry.translate(0,-LIMB/2,0); lArm.position.set(-0.375,LIMB+BODY_H,0); lArm.castShadow=true; group.add(lArm); group.userData.leftArm=lArm;
         const head = new THREE.Mesh(new THREE.BoxGeometry(HEAD,HEAD,HEAD), getEnemyMaterials(type));
         head.position.y=LIMB+BODY_H+HEAD/2; head.castShadow=true; group.add(head); group.userData.head=head;
         // Stone sword
         const swordMat = new THREE.MeshLambertMaterial({ color: 0x888888 });
-        const sword = new THREE.Mesh(new THREE.BoxGeometry(0.08,0.7,0.08), swordMat);
-        sword.position.set(0.375,LIMB+BODY_H-0.5,-0.2); group.add(sword);
 
       } else if (type === 'magma_cube') {
         // マグマキューブ: like slime but dark with lava veins, opaque
@@ -75408,7 +75294,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         const body = new THREE.Mesh(new THREE.BoxGeometry(0.6,BODY_H,0.3), bodyMat);
         body.position.y=LIMB+BODY_H/2; body.castShadow=true; group.add(body);
         // Arms (buffer)
-        const armMat = mobPartMat('piglin_brute', 'skin', ':arm');
+        const armMat = mobPartMat('piglin_brute', 'arms', ':arm');
         const rArm = new THREE.Mesh(new THREE.BoxGeometry(0.3,LIMB,0.3), armMat);
         rArm.geometry.translate(0,-LIMB/2,0); rArm.position.set(0.45,LIMB+BODY_H,0); rArm.castShadow=true; group.add(rArm); group.userData.rightArm=rArm;
         const lArm = new THREE.Mesh(new THREE.BoxGeometry(0.3,LIMB,0.3), armMat);
@@ -75418,8 +75304,6 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         head.position.y=LIMB+BODY_H+HEAD/2; head.castShadow=true; group.add(head); group.userData.head=head;
         // Gold axe
         const axeMat = new THREE.MeshLambertMaterial({ color: 0xffdd00 });
-        const axe = new THREE.Mesh(new THREE.BoxGeometry(0.08,0.8,0.25), axeMat);
-        axe.position.set(0.45,LIMB+BODY_H-0.4,-0.2); group.add(axe);
 
       } else if (type === 'zombie_piglin') {
         // ゾンビピグリン: ゾンビ体型 + 豚鼻 + 金の剣
@@ -75441,7 +75325,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         const body = new THREE.Mesh(bodyGeo, bodyMat);
         body.position.y = LIMB + BODY_H/2; body.castShadow = true; group.add(body);
         // Arms
-        const armMat = mobPartMat('zombie_piglin', 'skin', ':rot');
+        const armMat = mobPartMat('zombie_piglin', 'arms', ':arm');
         const rArmGeo = new THREE.BoxGeometry(0.25, LIMB, 0.25);
         const rArm = new THREE.Mesh(rArmGeo, armMat);
         rArm.geometry.translate(0, -LIMB/2, 0); rArm.position.set(0.375, LIMB + BODY_H, 0);
@@ -75455,12 +75339,6 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         const head = new THREE.Mesh(headGeo, getEnemyMaterials(type));
         head.position.y = LIMB + BODY_H + HEAD/2; head.castShadow = true; group.add(head);
         group.userData.head = head;
-        // Gold sword in right hand
-        const swordMat = new THREE.MeshLambertMaterial({ color: 0xffdd00 });
-        const swordGeo = new THREE.BoxGeometry(0.08, 0.6, 0.08);
-        const sword = new THREE.Mesh(swordGeo, swordMat);
-        sword.position.set(0.375, LIMB + BODY_H - 0.5, -0.2);
-        group.add(sword);
 
       } else if (type === 'creeper') {
         const color = 0x2aa834;
@@ -75541,7 +75419,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         const body = new THREE.Mesh(new THREE.BoxGeometry(0.5, BODY_H, 0.25), mobPartMats6(type, 'shirt'));
         body.position.y = LIMB + BODY_H / 2; body.castShadow = true;
         group.add(body); group.userData.body = body;
-        const armMat = mobPartMat(type, 'shirt', ':arm');
+        const armMat = mobPartMat(type, 'arms', ':arm');
         for (const s of [-1, 1]) {
           const arm = new THREE.Mesh(new THREE.BoxGeometry(0.25, LIMB, 0.25), armMat);
           arm.geometry.translate(0, -LIMB / 2, 0);
@@ -75553,15 +75431,6 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         const head = new THREE.Mesh(new THREE.BoxGeometry(HEAD, HEAD, HEAD), getEnemyMaterials(type));
         head.position.y = LIMB + BODY_H + HEAD / 2; head.castShadow = true;
         group.add(head); group.userData.head = head;
-        if (type === 'pillager') {
-          // 弩（体の前、両手で構える）
-          const crossbow = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.5), mobSkinMat(0x6a4a2a));
-          crossbow.position.set(0.3, LIMB + BODY_H * 0.55, -0.25);
-          group.add(crossbow);
-          const bowBar = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.06, 0.06), mobSkinMat(0x8a6a3a));
-          bowBar.position.set(0.3, LIMB + BODY_H * 0.55, -0.48);
-          group.add(bowBar);
-        }
       } else if (type === 'stray') {
         // ストレイ: スケルトンと同形状の薄青い骨+青い衣
         const HEAD = 0.5, BODY_H = 0.7, LIMB = 0.7;
@@ -75614,10 +75483,6 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
           group.add(arm);
           group.userData[s < 0 ? 'leftArm' : 'rightArm'] = arm;
         }
-        // 銀の短剣（右手）
-        const sword = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.45, 0.07), mobSkinMat(0xd8d8e0));
-        sword.position.set(0.3, LIMB + BODY_H * 0.7, -0.18);
-        group.add(sword);
         const head = new THREE.Mesh(new THREE.BoxGeometry(HEAD, HEAD, HEAD), getEnemyMaterials(type));
         head.position.y = LIMB + BODY_H + HEAD / 2; head.castShadow = true;
         group.add(head); group.userData.head = head;
@@ -75647,7 +75512,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         group.add(body); group.userData.body = body;
         // 胸の魂（発光）
         const soul = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.35, 0.06), new THREE.MeshBasicMaterial({ color: 0x40f0f0 }));
-        soul.position.set(0, LIMB + BODY_H * 0.55, -0.25);
+        soul.position.set(0, LIMB + BODY_H * 0.55, 0.25);
         group.add(soul);
         const armMat = mobPartMat('warden', 'arms', ':arm');
         for (const s of [-1, 1]) {
@@ -77699,6 +77564,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
             const squish = 1.0 + Math.sin(t * 6) * 0.1;
             mob.mesh.userData.body.scale.set(squish, 1/squish, squish);
             if (mob.mesh.userData.inner) mob.mesh.userData.inner.scale.set(squish, 1/squish, squish);
+            if (mob.mesh.userData.facePlate) mob.mesh.userData.facePlate.scale.set(squish, 1/squish, 1);
           }
         }
         if (mob.type === 'phantom') {
@@ -77759,14 +77625,25 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
           if (mob.mesh.userData.leftArm) mob.mesh.userData.leftArm.rotation.x = casting ? -Math.PI*0.7 : -swing*0.3;
         }
         if (mob.type === 'blaze' || mob.type === 'breeze') {
-          // Rotating rods animation
+          // Rotating rods animation(ブレイズは3段×4本、ブリーズは3本)
           if (mob.mesh.userData.blazeRods) {
-            mob.mesh.userData.blazeRods.forEach((rod, i) => {
-              const angle = t * 2 + (i / 3) * Math.PI * 2;
-              rod.position.x = Math.cos(angle) * 0.5;
-              rod.position.z = Math.sin(angle) * 0.5;
-              rod.position.y = 0.6 + Math.sin(t * 3 + i) * 0.15;
-              rod.rotation.y = angle;
+            const rods = mob.mesh.userData.blazeRods;
+            rods.forEach((rod, i) => {
+              if (rods.length > 3) {
+                const ring = (i / 4) | 0;
+                const angle = t * (ring % 2 ? -1.7 : 2.1) + (i % 4) * Math.PI / 2 + ring * 0.7;
+                const rad = 0.34 + ring * 0.1;
+                rod.position.x = Math.cos(angle) * rad;
+                rod.position.z = Math.sin(angle) * rad;
+                rod.position.y = (6 + ring * 4.5) / 16 + Math.sin(t * 3 + i) * 0.05;
+                rod.rotation.y = angle;
+              } else {
+                const angle = t * 2 + (i / 3) * Math.PI * 2;
+                rod.position.x = Math.cos(angle) * 0.5;
+                rod.position.z = Math.sin(angle) * 0.5;
+                rod.position.y = 0.6 + Math.sin(t * 3 + i) * 0.15;
+                rod.rotation.y = angle;
+              }
             });
           }
         }
