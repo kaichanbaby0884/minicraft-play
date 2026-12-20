@@ -56383,6 +56383,22 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
       { blockId: 770, name: "Leather Boots", color: 0xa0642c, solid: false, isBlock: false, equipSlot: 'boots', armor: 1, tier: 1 },
       { blockId: 771, name: "Turtle Helmet", color: 0x2a7a4a, solid: false, isBlock: false, equipSlot: 'helmet', armor: 2, tier: 2 },
       { blockId: 772, name: "Dragon's Breath", color: 0xc040d0, solid: false, isBlock: false },
+      // 2026-12 追加のスポーンエッグ
+      { blockId: 900, name: "Allay Spawn Egg", color: 0x6ad0f0, solid: false, isBlock: false, isSpawnEgg: true, spawnType: "allay" },
+      { blockId: 901, name: "Armadillo Spawn Egg", color: 0xb07a6a, solid: false, isBlock: false, isSpawnEgg: true, spawnType: "armadillo" },
+      { blockId: 902, name: "Axolotl Spawn Egg", color: 0xf2a6c8, solid: false, isBlock: false, isSpawnEgg: true, spawnType: "axolotl" },
+      { blockId: 903, name: "Panda Spawn Egg", color: 0xf2f2ee, solid: false, isBlock: false, isSpawnEgg: true, spawnType: "panda" },
+      { blockId: 904, name: "Sniffer Spawn Egg", color: 0x9a3a2a, solid: false, isBlock: false, isSpawnEgg: true, spawnType: "sniffer" },
+      { blockId: 905, name: "Tadpole Spawn Egg", color: 0x5a3a24, solid: false, isBlock: false, isSpawnEgg: true, spawnType: "tadpole" },
+      { blockId: 906, name: "Wandering Trader Spawn Egg", color: 0x2a4a8a, solid: false, isBlock: false, isSpawnEgg: true, spawnType: "wandering_trader" },
+      { blockId: 907, name: "Trader Llama Spawn Egg", color: 0xc8a878, solid: false, isBlock: false, isSpawnEgg: true, spawnType: "trader_llama" },
+      { blockId: 908, name: "Zombie Horse Spawn Egg", color: 0x3a6a3a, solid: false, isBlock: false, isSpawnEgg: true, spawnType: "zombie_horse" },
+      { blockId: 909, name: "Skeleton Horse Spawn Egg", color: 0xd8d8c8, solid: false, isBlock: false, isSpawnEgg: true, spawnType: "skeleton_horse" },
+      { blockId: 910, name: "Cave Spider Spawn Egg", color: 0x2a5a6a, solid: false, isBlock: false, isSpawnEgg: true, spawnType: "cave_spider" },
+      { blockId: 911, name: "Zombie Villager Spawn Egg", color: 0x4a8a3a, solid: false, isBlock: false, isSpawnEgg: true, spawnType: "zombie_villager" },
+      { blockId: 912, name: "Zoglin Spawn Egg", color: 0xc8a0a0, solid: false, isBlock: false, isSpawnEgg: true, spawnType: "zoglin" },
+      { blockId: 913, name: "Bogged Spawn Egg", color: 0x8aa86a, solid: false, isBlock: false, isSpawnEgg: true, spawnType: "bogged" },
+      { blockId: 914, name: "Breeze Spawn Egg", color: 0x9ad0f0, solid: false, isBlock: false, isSpawnEgg: true, spawnType: "breeze" },
     ];
 
     // ===== 追加アイテムのID定数 =====
@@ -58029,7 +58045,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
       m = /^(Copper|Iron|Gold|Diamond|Netherite|Leather|Chainmail) (Helmet|Chestplate|Leggings|Boots)$/.exec(base);
       if (m) return materialJa[m[1]] + "の" + armorJa[m[2]];
 
-      const mobJa = { Pig: "ブタ", Sheep: "ヒツジ", Cow: "ウシ", Chicken: "ニワトリ", Zombie: "ゾンビ", Creeper: "クリーパー", Skeleton: "スケルトン", Villager: "村人", Spider: "クモ", Enderman: "エンダーマン", Witch: "ウィッチ", Slime: "スライム", Phantom: "ファントム", Rabbit: "ウサギ", Fox: "キツネ", Wolf: "オオカミ", Cat: "ネコ", Turtle: "カメ", Horse: "ウマ", Ghast: "ガスト", "Zombie Piglin": "ゾンビピグリン", Piglin: "ピグリン", Vindicator: "ヴィンディケーター", Evoker: "エヴォーカー", Blaze: "ブレイズ", "Wither Skeleton": "ウィザースケルトン", "Magma Cube": "マグマキューブ", Hoglin: "ホグリン", Strider: "ストライダー", "Piglin Brute": "ピグリンブルート", Shulker: "シュルカー", Bat: "コウモリ", Squid: "イカ", "Glow Squid": "発光イカ", Dolphin: "イルカ", Cod: "タラ", Salmon: "サーモン", "Tropical Fish": "熱帯魚", Pufferfish: "フグ", Bee: "ミツバチ", Mooshroom: "キノコ牛", Ocelot: "ヤマネコ", Parrot: "オウム", "Polar Bear": "ホッキョクグマ", Llama: "ラマ", Donkey: "ロバ", Mule: "ラバ", Goat: "ヤギ", Camel: "ラクダ", Frog: "カエル", "Iron Golem": "アイアンゴーレム", "Snow Golem": "スノーゴーレム", Husk: "ハスク", Stray: "ストレイ", Drowned: "ドロンド", Silverfish: "シルバーフィッシュ", Endermite: "エンダーマイト", Guardian: "ガーディアン", "Elder Guardian": "エルダーガーディアン", Pillager: "ピリジャー", Vex: "ヴェックス", Ravager: "ラヴェジャー", Warden: "ウォーデン", Wither: "ウィザー", "Ender Dragon": "エンダードラゴン" };
+      const mobJa = { Allay: "アレイ", Armadillo: "アルマジロ", Axolotl: "ウーパールーパー", Panda: "パンダ", Sniffer: "スニッファー", Tadpole: "オタマジャクシ", "Wandering Trader": "行商人", "Trader Llama": "行商人のラマ", "Zombie Horse": "ゾンビホース", "Skeleton Horse": "スケルトンホース", "Cave Spider": "洞窟グモ", "Zombie Villager": "村人ゾンビ", Zoglin: "ゾグリン", Bogged: "ボグド", Breeze: "ブリーズ", Pig: "ブタ", Sheep: "ヒツジ", Cow: "ウシ", Chicken: "ニワトリ", Zombie: "ゾンビ", Creeper: "クリーパー", Skeleton: "スケルトン", Villager: "村人", Spider: "クモ", Enderman: "エンダーマン", Witch: "ウィッチ", Slime: "スライム", Phantom: "ファントム", Rabbit: "ウサギ", Fox: "キツネ", Wolf: "オオカミ", Cat: "ネコ", Turtle: "カメ", Horse: "ウマ", Ghast: "ガスト", "Zombie Piglin": "ゾンビピグリン", Piglin: "ピグリン", Vindicator: "ヴィンディケーター", Evoker: "エヴォーカー", Blaze: "ブレイズ", "Wither Skeleton": "ウィザースケルトン", "Magma Cube": "マグマキューブ", Hoglin: "ホグリン", Strider: "ストライダー", "Piglin Brute": "ピグリンブルート", Shulker: "シュルカー", Bat: "コウモリ", Squid: "イカ", "Glow Squid": "発光イカ", Dolphin: "イルカ", Cod: "タラ", Salmon: "サーモン", "Tropical Fish": "熱帯魚", Pufferfish: "フグ", Bee: "ミツバチ", Mooshroom: "キノコ牛", Ocelot: "ヤマネコ", Parrot: "オウム", "Polar Bear": "ホッキョクグマ", Llama: "ラマ", Donkey: "ロバ", Mule: "ラバ", Goat: "ヤギ", Camel: "ラクダ", Frog: "カエル", "Iron Golem": "アイアンゴーレム", "Snow Golem": "スノーゴーレム", Husk: "ハスク", Stray: "ストレイ", Drowned: "ドロンド", Silverfish: "シルバーフィッシュ", Endermite: "エンダーマイト", Guardian: "ガーディアン", "Elder Guardian": "エルダーガーディアン", Pillager: "ピリジャー", Vex: "ヴェックス", Ravager: "ラヴェジャー", Warden: "ウォーデン", Wither: "ウィザー", "Ender Dragon": "エンダードラゴン" };
       m = /^(.+) Spawn Egg$/.exec(base);
       if (m) return (mobJa[m[1]] || m[1]) + "のスポーンエッグ";
 
@@ -59889,6 +59905,10 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
             if (canPlaceOceanMonument(cx, cz)) {
               placeOceanMonument(cx, cz);
             }
+            // 試練の間(2026-12)
+            if (canPlaceTrialChamberAt(cx, cz)) {
+              placeTrialChamber(cx, cz);
+            }
             // エンド要塞
             if (canPlaceStrongholdAt(cx, cz)) {
               placeStronghold(cx, cz);
@@ -61676,7 +61696,12 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
             } else if (caveBiome === 'lush') {
               // 床の装飾
               if (isSolidBelow) {
-                if (belowBlock === 3 || belowBlock === 2 || belowBlock === DEEPSLATE_ID) {
+                if ((belowBlock === 3 || belowBlock === 2 || belowBlock === 1 || belowBlock === DEEPSLATE_ID) && y > -55 && fbm(wx * 0.09 + 1717, wz * 0.09 + 2929, 1, 2.0, 0.5) > 0.5) {
+                  // 2026-12: 水たまり(深さ1)。下は粘土でふさぐ
+                  chunk[belowI] = WATER_ID;
+                  if (y - 2 >= -Y_OFFSET) { const b2 = chunkIndex(lx, y - 2, lz); if (chunk[b2] === 0) chunk[b2] = CLAY_ID; }
+                  continue;
+                } else if (belowBlock === 3 || belowBlock === 2 || belowBlock === DEEPSLATE_ID) {
                   if (r < 0.35) chunk[belowI] = MOSS_BLOCK_ID;
                   else if (r < 0.42) chunk[belowI] = CLAY_ID;
                   else if (r < 0.46) chunk[belowI] = ROOTED_DIRT_ID;
@@ -68406,6 +68431,45 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
       // エヴォーカー2体（2F, 3F）
       spawnEnemyMob(centerX-5+0.5, baseY+1+FH, centerZ+0.5, 'evoker');
       spawnEnemyMob(centerX+5+0.5, baseY+1+FH*2, centerZ+0.5, 'evoker');
+      // 2026-12: アレイ(捕まっている仲間)
+    }
+
+    // ===== 試練の間(2026-12 追加) =====
+    // 地下(y=-30付近)の、凝灰岩の壁と切り込み入りの銅の床の大部屋+通路。ブリーズが出る。
+    const TRIAL_FLOOR_ID = 379, TRIAL_WALL_ID = 342, TRIAL_PILLAR_ID = 378;
+    function canPlaceTrialChamberAt(cx, cz) {
+      if ((Math.abs(cx) % 4 !== 1) || (Math.abs(cz) % 4 !== 2)) return false;
+      const x = cx * CHUNK_SIZE, z = cz * CHUNK_SIZE;
+      if (x * x + z * z < 60 * 60) return false;
+      return rand3(cx * 71 + 13, cz * 53 + 29, 0, 24411) < 0.22;
+    }
+    function trialChamberCenter(cx, cz) {
+      return { x: cx * CHUNK_SIZE + Math.floor(CHUNK_SIZE / 2), y: -30, z: cz * CHUNK_SIZE + Math.floor(CHUNK_SIZE / 2) };
+    }
+    function placeTrialChamber(cx, cz) {
+      const c = trialChamberCenter(cx, cz), S = 8, HT = 7;
+      for (let dx = -S; dx <= S; dx++) for (let dz = -S; dz <= S; dz++) {
+        const wx = c.x + dx, wz = c.z + dz, edge = Math.abs(dx) === S || Math.abs(dz) === S;
+        for (let dy = 0; dy <= HT; dy++) {
+          let b = 0;
+          if (dy === 0) b = ((dx + dz) & 1) ? TRIAL_FLOOR_ID : TRIAL_WALL_ID;
+          else if (dy === HT || edge) b = TRIAL_WALL_ID;
+          setBlock(wx, c.y + dy, wz, b);
+        }
+      }
+      // 銅の柱
+      for (const [px, pz] of [[-4, -4], [4, -4], [-4, 4], [4, 4]]) for (let dy = 1; dy < HT; dy++) setBlock(c.x + px, c.y + dy, c.z + pz, TRIAL_PILLAR_ID);
+      // 通路(4方向へ)
+      for (const [ux, uz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        for (let k = S; k <= S + 10; k++) for (let w = -1; w <= 1; w++) for (let dy = 0; dy <= 4; dy++) {
+          const wx = c.x + ux * k + uz * w, wz = c.z + uz * k + ux * w;
+          const side = Math.abs(w) === 1;
+          setBlock(wx, c.y + dy, wz, (dy === 0) ? TRIAL_FLOOR_ID : (dy === 4 || side) ? TRIAL_WALL_ID : 0);
+        }
+      }
+      // 明かり(少しだけ。暗いので敵が湧く)
+      setBlock(c.x, c.y + HT - 1, c.z, 620);
+      // 最初からいるブリーズ
     }
 
     function canPlaceStrongholdAt(cx, cz) {
@@ -71659,6 +71723,17 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
       frog:          { w: 0.45, h: 0.4,  d: 0.55, color: 0x5a8a3a, headColor: 0x5a8a3a, legColor: 0x4a7a2e, hp: 10 },
       iron_golem:    { w: 1.0,  h: 2.4,  d: 0.8,  color: 0xc8c8c8, headColor: 0xb8b8b8, legColor: 0xa8a8a8, hp: 100 },
       snow_golem:    { w: 0.6,  h: 1.75, d: 0.6,  color: 0xf0f0f0, headColor: 0xe8823a, legColor: 0xf0f0f0, hp: 4 },
+      // ===== 2026-12 追加(本家にあって足りなかったモブ) =====
+      allay:            { w: 0.35, h: 0.6,  d: 0.35, color: 0x6ad0f0, headColor: 0x8ae4ff, legColor: 0x6ad0f0, hp: 20, flying: true },
+      armadillo:        { w: 0.55, h: 0.45, d: 0.7,  color: 0xb07a6a, headColor: 0xc89080, legColor: 0x8a5a4a, hp: 12 },
+      axolotl:          { w: 0.45, h: 0.3,  d: 0.75, color: 0xf2a6c8, headColor: 0xf2a6c8, legColor: 0xd8809e, hp: 14, aquatic: true },
+      panda:            { w: 1.2,  h: 1.25, d: 1.4,  color: 0xf2f2ee, headColor: 0xf2f2ee, legColor: 0x1e1e1e, hp: 20 },
+      sniffer:          { w: 1.6,  h: 1.75, d: 2.2,  color: 0x9a3a2a, headColor: 0xa84432, legColor: 0x6a2a1e, hp: 14 },
+      tadpole:          { w: 0.25, h: 0.2,  d: 0.4,  color: 0x5a3a24, headColor: 0x5a3a24, legColor: 0x4a2e1c, hp: 6, aquatic: true },
+      wandering_trader: { w: 0.52, h: 1.8,  d: 0.52, color: 0x2a4a8a, headColor: 0xc7a07b, legColor: 0x1e3466, hp: 20 },
+      trader_llama:     { w: 0.8,  h: 1.6,  d: 1.0,  color: 0xc8a878, headColor: 0xb89868, legColor: 0xa88858, hp: 22 },
+      zombie_horse:     { w: 0.9,  h: 1.4,  d: 1.5,  color: 0x3a6a3a, headColor: 0x2e5a2e, legColor: 0x264a26, hp: 15 },
+      skeleton_horse:   { w: 0.9,  h: 1.4,  d: 1.5,  color: 0xd8d8c8, headColor: 0xc8c8b8, legColor: 0xb8b8a8, hp: 15 },
     };
 
     // ===== 村人職業システム =====
@@ -72568,6 +72643,53 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         { l: [1, 3, 1], at: [-1, 4, 0], m: _GY }, { l: [1, 3, 1], at: [1, 4, 0], m: _GY },
       ],
     };
+    // 2026-12 追加
+    MOB_MODELS.allay = [
+      { b: [3, 4, 2], at: [0, 6, 0], m: 'B' },
+      { b: [5, 5, 5], at: [0, 10.5, 0], m: 'H', face: 1, head: 1 },
+      { b: [1, 4, 1], at: [-2, 6, 0], m: 'B', rz: 0.3 }, { b: [1, 4, 1], at: [2, 6, 0], m: 'B', rz: -0.3 },
+      { b: [1, 5, 6], at: [-2.5, 8, 3], m: 0xd8f6ff, ry: -0.4 }, { b: [1, 5, 6], at: [2.5, 8, 3], m: 0xd8f6ff, ry: 0.4 },
+    ];
+    MOB_MODELS.armadillo = [
+      { b: [7, 5, 10], at: [0, 5, 0.5], m: 'B' },
+      { b: [8, 1, 2], at: [0, 7.5, -2], m: 0x8a5a4a }, { b: [8, 1, 2], at: [0, 7.5, 1], m: 0x8a5a4a }, { b: [8, 1, 2], at: [0, 7.5, 4], m: 0x8a5a4a },
+      { b: [3, 3, 4], at: [0, 4, -6.5], m: 'H', face: 1, head: 1 },
+      { b: [1, 3, 1], at: [-1.2, 6.5, -6], m: 'H' }, { b: [1, 3, 1], at: [1.2, 6.5, -6], m: 'H' },
+      { b: [1, 1, 4], at: [0, 3, 7.5], m: 'L', rx: 0.3 },
+      { l: [2, 3, 2], at: [-2.5, 3, -3], m: 'L' }, { l: [2, 3, 2], at: [2.5, 3, -3], m: 'L' }, { l: [2, 3, 2], at: [-2.5, 3, 3.5], m: 'L' }, { l: [2, 3, 2], at: [2.5, 3, 3.5], m: 'L' },
+    ];
+    MOB_MODELS.axolotl = [
+      { b: [6, 3, 10], at: [0, 2.5, 0], m: 'B' },
+      { b: [8, 4, 5], at: [0, 3, -7.5], m: 'H', face: 1, head: 1 },
+      ...[-1, 1].flatMap(s => [{ b: [1, 4, 1], at: [s * 4.5, 5, -7], m: 0xd8507a, rz: s * 0.5 }, { b: [1, 3, 1], at: [s * 4.5, 3.5, -6], m: 0xd8507a, rz: s * 0.8 }]),
+      { b: [1, 4, 8], at: [0, 3, 9], m: 'B' },
+      { l: [1, 1, 3], at: [-3.5, 1, -3], m: 'L' }, { l: [1, 1, 3], at: [3.5, 1, -3], m: 'L' }, { l: [1, 1, 3], at: [-3.5, 1, 3], m: 'L' }, { l: [1, 1, 3], at: [3.5, 1, 3], m: 'L' },
+    ];
+    MOB_MODELS.panda = [
+      { b: [13, 12, 19], at: [0, 15, 0], m: 'B' },
+      { b: [13.2, 5, 8], at: [0, 17, -2], m: 0x1e1e1e },
+      { b: [10, 9, 8], at: [0, 17, -13], m: 'H', face: 1, head: 1 },
+      { b: [4, 3, 2], at: [0, 14.5, -17.5], m: 'H' },
+      { b: [3, 3, 1], at: [-4, 22.5, -12], m: 0x1e1e1e }, { b: [3, 3, 1], at: [4, 22.5, -12], m: 0x1e1e1e },
+      { l: [5, 9, 5], at: [-4, 9, -6], m: 'L' }, { l: [5, 9, 5], at: [4, 9, -6], m: 'L' }, { l: [5, 9, 5], at: [-4, 9, 6], m: 'L' }, { l: [5, 9, 5], at: [4, 9, 6], m: 'L' },
+    ];
+    MOB_MODELS.sniffer = [
+      { b: [24, 18, 32], at: [0, 20, 0], m: 'B' },
+      { b: [24.4, 3, 32.4], at: [0, 28, 0], m: 0x4a8a3a },
+      { b: [14, 11, 11], at: [0, 21, -21], m: 'H', face: 1, head: 1 },
+      { b: [8, 4, 5], at: [0, 17, -28.5], m: 0x7a2a1e },
+      { b: [3, 6, 2], at: [-8, 23, -19], m: 0x7a2a1e, rz: 0.4 }, { b: [3, 6, 2], at: [8, 23, -19], m: 0x7a2a1e, rz: -0.4 },
+      ...[-11, 0, 11].flatMap(z => [{ l: [6, 11, 6], at: [-8, 11, z], m: 'L' }, { l: [6, 11, 6], at: [8, 11, z], m: 'L' }]),
+    ];
+    MOB_MODELS.tadpole = [
+      { b: [4, 3, 4], at: [0, 2, -1], m: 'B', face: 1, head: 1 },
+      { l: [1, 3, 5], at: [0, 3.5, 3.5], m: 'L' },
+    ];
+    MOB_MODELS.wandering_trader = MOB_MODELS.villager;
+    MOB_MODELS.trader_llama = [...MOB_MODELS.llama,
+      { b: [12.4, 2, 12], at: [0, 24.5, 1], m: 0x2a4a9a }, { b: [12.4, 4, 2], at: [0, 21.5, -5], m: 0xd8b030 }, { b: [12.4, 4, 2], at: [0, 21.5, 7], m: 0xd8b030 }];
+    MOB_MODELS.zombie_horse = MOB_MODELS.horse;
+    MOB_MODELS.skeleton_horse = MOB_MODELS.horse;
     MOB_MODELS.mooshroom = [...MOB_MODELS.cow, { b: [3, 4, 3], at: [0, 24, 2], m: 0xd02020 }, { b: [3, 4, 3], at: [3, 24, -5], m: 0xd02020 }, { b: [3, 4, 3], at: [-2, 26, -11], m: 0xd02020 }];
     MOB_MODELS.ocelot = MOB_MODELS.cat;
     MOB_MODELS.mule = MOB_MODELS.donkey;
@@ -72600,6 +72722,13 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         eyes(6, '#1c1c1c', '#1c1c1c', 2); px(6, 10, 1, 1, '#f0f0f0'); px(9, 10, 1, 1, '#f0f0f0');
       } else if (type === 'parrot') {
         eyes(5, '#ffffff', '#101010', 3);
+      } else if (type === 'panda') {
+        px(2, 4, 4, 4, '#1e1e1e'); px(10, 4, 4, 4, '#1e1e1e'); px(4, 5, 1, 1, '#ffffff'); px(11, 5, 1, 1, '#ffffff');
+        px(6, 10, 4, 3, '#1e1e1e');
+      } else if (type === 'skeleton_horse') {
+        px(3, 4, 3, 3, '#1a1a1a'); px(10, 4, 3, 3, '#1a1a1a'); px(5, 10, 6, 1, '#1a1a1a'); px(6, 12, 1, 1, '#1a1a1a'); px(9, 12, 1, 1, '#1a1a1a');
+      } else if (type === 'zombie_horse') {
+        eyes(5, '#1a1a1a', '#1a1a1a', 2); px(5, 11, 6, 1, '#1a3a1a');
       } else {
         // 動物(ほ乳類): 目・鼻先・鼻の穴
         eyes(5, '#ffffff', '#101010', 2);
@@ -73244,7 +73373,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
           mob.mesh.userData.legs.forEach(leg => leg.rotation.x = 0);
         }
         // Despawn check
-        if (mob.pos.y < -10) mob.pos.set(player.pos.x, 40, player.pos.z);
+        if (mob.pos.y < -Y_OFFSET - 10) mob.pos.set(player.pos.x, getHeightAt(Math.floor(player.pos.x), Math.floor(player.pos.z)) + 1, player.pos.z); // 世界の底(-64)より下に落ちたときだけ救出
       }
     }
 
@@ -73452,7 +73581,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         for (let i = 0; i < n; i++) spawnDrop(x, y, z, 60); // Gunpowder
         return;
       }
-      if (mob.type === 'zombie') {
+      if (mob.type === 'zombie' || mob.type === 'zombie_villager') {
         const n = randDropCount();
         for (let i = 0; i < n; i++) spawnDrop(x, y, z, 61); // Rotten Flesh
         if (Math.random() < 0.3) spawnDrop(x, y, z, STRING_ID); // 30% chance string
@@ -73466,7 +73595,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         if (Math.random() < 0.08) spawnDrop(x, y, z, BOW_ID); // 8% bow drop
         return;
       }
-      if (mob.type === 'spider') {
+      if (mob.type === 'spider' || mob.type === 'cave_spider') {
         const n = randDropCount();
         for (let i = 0; i < n; i++) spawnDrop(x, y, z, STRING_ID);
         if (Math.random() < 0.33) spawnDrop(x, y, z, 194); // Spider Eye
@@ -73536,7 +73665,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         for (let i = 0; i < n; i++) spawnDrop(x, y, z, 240); // Magma Cream
         return;
       }
-      if (mob.type === 'hoglin') {
+      if (mob.type === 'hoglin' || mob.type === 'zoglin') {
         const n = 2 + Math.floor(Math.random() * 3);
         for (let i = 0; i < n; i++) spawnDrop(x, y, z, 12); // Raw Porkchop
         const nL = 1 + Math.floor(Math.random() * 2);
@@ -73557,7 +73686,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
     function spawnMobXP(mob) {
       // 倒したときに分かりやすく経験値が出るように（最低1）
       let min = 1, max = 3; // animal default
-      if (mob && ['creeper','zombie','skeleton','spider','enderman','witch','slime','phantom','ghast','zombie_piglin','piglin','vindicator','evoker','blaze','wither_skeleton','magma_cube','hoglin','strider','piglin_brute','husk','stray','drowned','pillager','vex','silverfish','endermite','guardian','elder_guardian','ravager','warden'].includes(mob.type)) { min = 2; max = 5; }
+      if (mob && ['creeper','zombie','skeleton','spider','enderman','witch','slime','phantom','ghast','zombie_piglin','piglin','vindicator','evoker','blaze','wither_skeleton','magma_cube','hoglin','strider','piglin_brute','husk','stray','drowned','pillager','vex','silverfish','endermite','guardian','elder_guardian','ravager','warden','cave_spider','zombie_villager','zoglin','bogged','breeze'].includes(mob.type)) { min = 2; max = 5; }
       if (mob && mob.type === 'enderman') { min = 3; max = 5; }
       const n = min + Math.floor(Math.random() * (max - min + 1));
       for (let i = 0; i < n; i++) {
@@ -74415,6 +74544,30 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         { l: [2, 30, 2], at: [2, 30, 0], m: 'S:skin', k: 'rightLeg' }, { l: [2, 30, 2], at: [-2, 30, 0], m: 'S:skin', k: 'leftLeg' },
       ],
     };
+    // 2026-12 追加の敵(頭は 'HEADC:色' = その色の頭に顔)
+    ENEMY_MODELS.zombie_villager = [
+      { b: [8, 12, 6], at: [0, 18, 0], m: 0x4a6a3a, k: 'body' }, { b: [8, 6, 6.4], at: [0, 9, 0], m: 0x4a6a3a },
+      { b: [8, 10, 8], at: [0, 29, 0], m: 'HEADC:0x5a9a4a', k: 'head' }, { b: [2, 4, 2], at: [0, 27, -5], m: 0x4a8a3a },
+      { l: [4, 12, 4], at: [6, 24, 0], m: 0x4a6a3a, k: 'rightArm' }, { l: [4, 12, 4], at: [-6, 24, 0], m: 0x4a6a3a, k: 'leftArm' },
+      { l: [4, 12, 4], at: [2, 12, 0], m: 0x3a3a5a, k: 'rightLeg' }, { l: [4, 12, 4], at: [-2, 12, 0], m: 0x3a3a5a, k: 'leftLeg' },
+    ];
+    ENEMY_MODELS.zoglin = ENEMY_MODELS.hoglin.map(p => {
+      const q = Object.assign({}, p);
+      if (q.m === 'S:hide') q.m = 0xc8a0a0; else if (q.m === 'S:legs') q.m = 0x9a7a7a; else if (q.m === 'HEAD') q.m = 'HEADC:0xd8b0b0';
+      return q;
+    });
+    ENEMY_MODELS.breeze = [
+      { b: [8, 8, 8], at: [0, 22, 0], m: 'HEADC:0x9ad0f0', k: 'head' },
+      { b: [3, 9, 3], at: [0, 13, 0], m: 0x7ab8e0, k: 'body' },
+      { b: [12, 2, 12], at: [0, 10, 0], m: 0xcfeeff, alpha: 0.55 }, { b: [9, 2, 9], at: [0, 6, 0], m: 0xcfeeff, alpha: 0.55 }, { b: [6, 2, 6], at: [0, 2, 0], m: 0xcfeeff, alpha: 0.55 },
+      ...[0, 1, 2].map(i => ({ b: [2, 7, 2], at: [Math.cos(i * 2.09) * 6, 21, Math.sin(i * 2.09) * 6], m: 0x7ab8e0, k: 'blazeRods' })),
+    ];
+    // ほかのモブの形を元に色だけ変える(洞窟グモ=小さい青いクモ / ボグド=コケの生えたスケルトン)
+    function _tintGroup(g, hex) {
+      const c = new THREE.Color(hex);
+      g.traverse(o => { if (!o.isMesh) return; const ms = Array.isArray(o.material) ? o.material : [o.material]; const nm = ms.map(m => { const k = m.clone(); if (k.color) k.color.multiply(c); return k; }); o.material = Array.isArray(o.material) ? nm : nm[0]; });
+      return g;
+    }
     function buildEnemyModel(type) {
       const parts = ENEMY_MODELS[type];
       const spec = MOB_SKIN_SPECS[type] || {};
@@ -74422,6 +74575,12 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
       const PX = 1 / 16;
       const matOf = (m, alpha) => {
         if (m === 'HEAD') return getEnemyMaterials(type);
+        if (typeof m === 'string' && m.startsWith('HEADC:')) {
+          const col = parseInt(m.slice(6), 16) || 0x888888, side = mobSkinMat(col);
+          const face = new THREE.MeshLambertMaterial({ map: _genericMobFace(type, col) });
+          return [side, side, side, side, face, side]; // 敵は +Z が顔
+        }
+        if (typeof m === 'number' && alpha) return new THREE.MeshLambertMaterial({ color: m, transparent: true, opacity: alpha, depthWrite: false });
         if (typeof m === 'string' && m.startsWith('S:')) {
           const key = m.slice(2);
           if (spec[key]) return alpha ? mobPartMat(type, key, ':a', { transparent: true, opacity: alpha, depthWrite: false }) : mobPartMat(type, key);
@@ -74450,7 +74609,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
     }
 
     // 敵が手に持つ物(本家と同じ持ち物。箱で作る)。腕の先(手)に付けるので、腕を前に出すと物も前を向く
-    const ENEMY_HELD = { skeleton: 'bow', stray: 'bow', wither_skeleton: 'stoneSword', pillager: 'crossbow', vindicator: 'ironAxe',
+    const ENEMY_HELD = { skeleton: 'bow', stray: 'bow', bogged: 'bow', wither_skeleton: 'stoneSword', pillager: 'crossbow', vindicator: 'ironAxe',
       piglin: 'goldSword', zombie_piglin: 'goldSword', piglin_brute: 'goldAxe' };
     function _enemyHeldItem(kind) {
       const g = new THREE.Group();
@@ -74481,7 +74640,8 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
     }
     function createEnemyMesh(type) {
       if (ENEMY_MODELS[type]) return buildEnemyModel(type); // 新しい形(箱の組み合わせ)
-      const group = _createEnemyMeshOld(type);
+      if (type === 'cave_spider') { const g = _tintGroup(_createEnemyMeshOld('spider'), 0x6a9ab8); g.scale.setScalar(0.7); return g; }
+      const group = type === 'bogged' ? _tintGroup(_createEnemyMeshOld('skeleton'), 0x9ab878) : _createEnemyMeshOld(type);
       const kind = ENEMY_HELD[type], arm = group.userData && group.userData.rightArm;
       if (kind && arm && arm.geometry) {
         arm.geometry.computeBoundingBox();
@@ -75484,7 +75644,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
     function spawnEnemyMob(x, y, z, type) {
       // 安全スポーン：ブロック内/空中/壁の中に出ないようにチェック
       const bx = Math.floor(x), by = Math.floor(y), bz = Math.floor(z);
-      if (by < 2 || by >= H - 3) return null;
+      if (by < -Y_OFFSET + 2 || by >= H - Y_OFFSET - 3) return null; // 世界は y=-64〜127
       // 体の空間が空気であること（flyingモブは足元不要）
       if (getBlock(bx, by, bz) !== 0 && getBlock(bx, by, bz) !== LAVA_ID && !((type === 'guardian' || type === 'elder_guardian' || type === 'drowned') && getBlock(bx, by, bz) === WATER_ID)) return null;
       if (getBlock(bx, by + 1, bz) !== 0 && !(getBlock(bx, by + 1, bz) === WATER_ID && (type === 'guardian' || type === 'elder_guardian' || type === 'drowned'))) return null;
@@ -75528,7 +75688,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
       const spawnX = blockX + 0.5;
       const spawnY = blockY;
       const spawnZ = blockZ + 0.5;
-      if (['zombie','creeper','skeleton','spider','enderman','witch','slime','phantom','ghast','zombie_piglin','piglin','vindicator','evoker','blaze','wither_skeleton','magma_cube','hoglin','strider','piglin_brute','husk','stray','drowned','silverfish','endermite','guardian','elder_guardian','pillager','vex','ravager','warden','wither','ender_dragon'].includes(mobType)) {
+      if (['zombie','creeper','skeleton','spider','enderman','witch','slime','phantom','ghast','zombie_piglin','piglin','vindicator','evoker','blaze','wither_skeleton','magma_cube','hoglin','strider','piglin_brute','husk','stray','drowned','silverfish','endermite','guardian','elder_guardian','pillager','vex','ravager','warden','wither','ender_dragon','cave_spider','zombie_villager','zoglin','bogged','breeze'].includes(mobType)) {
         return spawnEnemyMob(spawnX, spawnY, spawnZ, mobType);
       }
       return spawnMob(spawnX, spawnY, spawnZ, mobType);
@@ -76407,7 +76567,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         }
 
         // ゾンビの行動
-        if (mob.type === 'zombie') {
+        if (mob.type === 'zombie' || mob.type === 'zombie_villager') {
           // aggroTarget（矢に当たったモブ）のタイマー管理
           if (mob.aggroTimer > 0) mob.aggroTimer -= dt;
           if (mob.aggroTimer <= 0) mob.aggroTarget = null;
@@ -76451,7 +76611,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         }
 
         // スケルトンの行動（遠距離攻撃）
-        if (mob.type === 'skeleton') {
+        if (mob.type === 'skeleton' || mob.type === 'stray' || mob.type === 'bogged') {
           // aggroTarget管理
           if (mob.aggroTimer > 0) mob.aggroTimer -= dt;
           if (mob.aggroTimer <= 0) mob.aggroTarget = null;
@@ -76502,7 +76662,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         }
 
         // クモの行動
-        if (mob.type === 'spider') {
+        if (mob.type === 'spider' || mob.type === 'cave_spider') {
           if (mob.aggroTimer > 0) mob.aggroTimer -= dt;
           if (mob.aggroTimer <= 0) mob.aggroTarget = null;
           if (mob.aggroTarget && (mob.aggroTarget.dead || mob.aggroTarget.health <= 0)) { mob.aggroTarget = null; mob.aggroTimer = 0; }
@@ -76965,7 +77125,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
         }
 
         // ホグリンの行動（突進攻撃）
-        if (mob.type === 'hoglin') {
+        if (mob.type === 'hoglin' || mob.type === 'zoglin') {
           if (dist < 24) {
             isChasing = true;
             const speed = 3.5;
@@ -77284,7 +77444,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
 
         // アニメーション
         const t = Date.now() / 1000;
-        if (mob.type === 'zombie') {
+        if (mob.type === 'zombie' || mob.type === 'zombie_villager') {
           const speed = Math.sqrt(mob.vel.x ** 2 + mob.vel.z ** 2);
           // 必ず定義（ReferenceError防止）
           const swing = (speed > 0.1) ? (Math.sin(t * 10) * 0.5) : 0;
@@ -77294,7 +77454,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
           mob.mesh.userData.leftLeg.rotation.x = -swing;
           mob.mesh.userData.rightArm.rotation.x = -Math.PI / 2 + swing * 0.20;
           mob.mesh.userData.leftArm.rotation.x = -Math.PI / 2 - swing * 0.20;
-        } else if (mob.type === 'skeleton') {
+        } else if (mob.type === 'skeleton' || mob.type === 'stray' || mob.type === 'bogged') {
           const speed = Math.sqrt(mob.vel.x ** 2 + mob.vel.z ** 2);
           const swing = (speed > 0.1) ? (Math.sin(t * 8) * 0.5) : 0;
           if (mob.mesh.userData.rightLeg) mob.mesh.userData.rightLeg.rotation.x = swing;
@@ -77314,7 +77474,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
             });
           }
         }
-        if (mob.type === 'spider') {
+        if (mob.type === 'spider' || mob.type === 'cave_spider') {
           const speed = Math.sqrt(mob.vel.x**2 + mob.vel.z**2);
           if (mob.mesh.userData.legs) {
             mob.mesh.userData.legs.forEach((leg, i) => {
@@ -77405,7 +77565,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
           if (mob.mesh.userData.rightArm) mob.mesh.userData.rightArm.rotation.x = casting ? -Math.PI*0.7 : swing*0.3;
           if (mob.mesh.userData.leftArm) mob.mesh.userData.leftArm.rotation.x = casting ? -Math.PI*0.7 : -swing*0.3;
         }
-        if (mob.type === 'blaze') {
+        if (mob.type === 'blaze' || mob.type === 'breeze') {
           // Rotating rods animation
           if (mob.mesh.userData.blazeRods) {
             mob.mesh.userData.blazeRods.forEach((rod, i) => {
@@ -77433,7 +77593,7 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
             if (mob.mesh.userData.inner) mob.mesh.userData.inner.scale.set(squish, 1/squish, squish);
           }
         }
-        if (mob.type === 'hoglin') {
+        if (mob.type === 'hoglin' || mob.type === 'zoglin') {
           // Leg walking animation
           const speed = Math.sqrt(mob.vel.x**2 + mob.vel.z**2);
           const swing = (speed > 0.1) ? Math.sin(t * 8) * 0.4 : 0;
@@ -80995,13 +81155,51 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
               else if (r < 0.06) etype = 'pillager';
               else etype = r < 0.28 ? 'zombie' : r < 0.48 ? 'skeleton' : r < 0.62 ? 'spider' : r < 0.77 ? 'creeper' : r < 0.87 ? 'witch' : r < 0.94 ? 'enderman' : 'phantom';
             }
+            {
+              // 2026-12 追加: 元のモブの一部を、場所に合った別のモブに置き換える
+              const rr = Math.random();
+              if (etype === 'zombie' && rr < 0.06) etype = 'zombie_villager';
+              else if (etype === 'spider' && y < 0 && rr < 0.5) etype = 'cave_spider';
+              else if (etype === 'skeleton' && rr < 0.5) { const bb = getBiomeTypeAt(x, z); if (bb === 'swamp' || bb === 'mangrove_swamp') etype = 'bogged'; }
+              if (y < 0 && getBlockSafe(x, y - 1, z) === TRIAL_FLOOR_ID && Math.random() < 0.5) etype = 'breeze';
+            }
             if (spawnEnemyMob(x + 0.5, y, z + 0.5, etype)) return;
           }
         }
       }
     }
 
+    // 2026-12: 試練の間(ブリーズ)と森の洋館(アレイ)は、近づいたときにモブを出す(試練スポナーの代わり)
+    let _structSpawnTimer = 0; const _allaySpawned = new Set();
+    function maybeSpawnStructureMobs(dt) {
+      if (currentDimension !== 'overworld') return;
+      _structSpawnTimer -= dt; if (_structSpawnTimer > 0) return; _structSpawnTimer = 4;
+      const pcx = chunkCoord(Math.floor(player.pos.x)), pcz = chunkCoord(Math.floor(player.pos.z));
+      for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) {
+        const cx = pcx + dx, cz = pcz + dz;
+        if (canPlaceTrialChamberAt(cx, cz) && (settings.difficulty || 'normal') !== 'peaceful') {
+          const c = trialChamberCenter(cx, cz);
+          const ddx = player.pos.x - c.x, ddy = player.pos.y - c.y, ddz = player.pos.z - c.z;
+          if (ddx * ddx + ddz * ddz < 22 * 22 && Math.abs(ddy) < 10) {
+            const near = enemyMobs.filter(m => m.type === 'breeze' && Math.abs(m.pos.x - c.x) < 12 && Math.abs(m.pos.z - c.z) < 12).length;
+            if (near < 2) { const s = Math.random() < 0.5 ? -3 : 3; spawnEnemyMob(c.x + s + 0.5, c.y + 1, c.z + (Math.random() * 6 - 3 | 0) + 0.5, 'breeze'); }
+          }
+        }
+        const key = cx + ',' + cz;
+        if (!_allaySpawned.has(key) && Math.abs(dx) <= 1 && Math.abs(dz) <= 1 && canPlaceMansionAt(cx, cz)) {
+          const mx = cx * CHUNK_SIZE + Math.floor(CHUNK_SIZE / 2), mz = cz * CHUNK_SIZE + Math.floor(CHUNK_SIZE / 2), my = getHeightAt(mx, mz);
+          // 館の中の、空気が2マス続く場所を探して2体出す(壁や床に埋まらないように)
+          let made = 0;
+          for (let t = 0; t < 60 && made < 2; t++) {
+            const sx = mx + Math.floor(Math.random() * 20) - 10, sz = mz + Math.floor(Math.random() * 16) - 8, sy = my + 2 + Math.floor(Math.random() * 12);
+            if (getBlockSafe(sx, sy, sz) === 0 && getBlockSafe(sx, sy + 1, sz) === 0 && isSolid(getBlockSafe(sx, sy - 1, sz)) && spawnMob(sx + 0.5, sy + 0.2, sz + 0.5, 'allay')) made++;
+          }
+          if (made > 0) _allaySpawned.add(key);
+        }
+      }
+    }
     function maybeSpawnPassiveMob(dt) {
+      try { maybeSpawnStructureMobs(dt); } catch (e) { }
       if (currentDimension === 'nether') return;
       const CAP = 30;
       if (mobs.length >= CAP) return;
@@ -81015,6 +81213,22 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
 
       const r = 40;
       const attempts = 30;
+
+      // 2026-12: ウーパールーパー(繁茂した洞窟の水たまり)
+      if (player.pos.y < 45 && Math.random() < 0.6 && mobs.filter(m => m.type === 'axolotl').length < 6) {
+        // 縦に1列ずつ調べる(水たまりは小さいので、点で探すとほぼ当たらない)
+        const py0 = Math.floor(player.pos.y);
+        for (let a = 0; a < 40; a++) {
+          const ax = pbx + Math.floor((Math.random() * 2 - 1) * 24), az = pbz + Math.floor((Math.random() * 2 - 1) * 24);
+          const ground = getHeightAt(ax, az);
+          for (let ay = py0 + 10; ay >= py0 - 16; ay--) {
+            if (getBlockSafe(ax, ay, az) !== WATER_ID || getBlockSafe(ax, ay + 1, az) === WATER_ID) continue;
+            if (ground < ay + 5) break; // 地上の水は除く
+            if (ay < 38 && isSolid(getBlockSafe(ax, ay - 1, az)) && getCaveBiome(ax, az, ay) === 'lush' && spawnMob(ax + 0.5, ay + 0.05, az + 0.5, 'axolotl')) return;
+            break;
+          }
+        }
+      }
 
       if (isNight) return;
 
@@ -81085,7 +81299,15 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
           mobType = rand < 0.2 ? 'sheep' : (rand < 0.4 ? 'cow' : (rand < 0.6 ? 'pig' : (rand < 0.75 ? 'rabbit' : (rand < 0.88 ? 'horse' : 'chicken'))));
         }
 
+        {
+          // 2026-12 追加: 場所に合った新しいモブ
+          const r2 = Math.random();
+          if ((biome === 'jungle' || biome === 'bamboo_jungle') && r2 < 0.25) mobType = 'panda';
+          else if ((biome === 'savanna' || biome === 'savanna_plateau' || biome === 'mesa' || biome === 'eroded_badlands' || biome === 'wooded_badlands') && r2 < 0.15) mobType = 'armadillo';
+          else if (r2 < 0.006) mobType = 'wandering_trader';
+        }
         spawnMob(x + 0.5, y + 1, z + 0.5, mobType);
+        if (mobType === 'wandering_trader') { spawnMob(x + 2.5, y + 1, z + 0.5, 'trader_llama'); spawnMob(x - 1.5, y + 1, z + 0.5, 'trader_llama'); }
         return;
       }
     }
@@ -82419,12 +82641,12 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
       const chatSuggest     = document.getElementById('chatSuggest');
       const chatSuggestHint = document.getElementById('chatSuggestHint');
       // /summon の候補・判定に使う敵モブ一覧（handleCommand と共有）
-      const _ENEMY_TYPES = ['zombie', 'creeper', 'skeleton', 'spider', 'enderman', 'witch', 'slime', 'phantom', 'ghast', 'zombie_piglin', 'piglin', 'vindicator', 'evoker', 'blaze', 'wither_skeleton', 'magma_cube', 'hoglin', 'strider', 'piglin_brute', 'shulker', 'husk', 'stray', 'drowned', 'silverfish', 'endermite', 'guardian', 'elder_guardian', 'pillager', 'vex', 'ravager', 'warden', 'wither', 'ender_dragon'];
+      const _ENEMY_TYPES = ['zombie', 'creeper', 'skeleton', 'spider', 'enderman', 'witch', 'slime', 'phantom', 'ghast', 'zombie_piglin', 'piglin', 'vindicator', 'evoker', 'blaze', 'wither_skeleton', 'magma_cube', 'hoglin', 'strider', 'piglin_brute', 'shulker', 'husk', 'stray', 'drowned', 'silverfish', 'endermite', 'guardian', 'elder_guardian', 'pillager', 'vex', 'ravager', 'warden', 'wither', 'ender_dragon', 'cave_spider', 'zombie_villager', 'zoglin', 'bogged', 'breeze'];
       // 候補に出すコマンド定義。args: 引数の位置ごとの候補（'@items'=アイテム名, '@blocks'=アイテム+air, '@mobs'=モブ名, null=数値座標など候補なし）
       const COMMAND_SUGGESTIONS = [
         { cmd: '/help',       hint: 'コマンド一覧を表示' },
-        { cmd: '/tp',         hint: 'テレポート: /tp village|mansion|monument|stronghold|fortress|bastion|dungeon [半径] / /tp x z / /tp x y z',
-          args: [['village', 'mansion', 'monument', 'stronghold', 'fortress', 'bastion', 'dungeon']] },
+        { cmd: '/tp',         hint: 'テレポート: /tp village|mansion|monument|stronghold|fortress|bastion|dungeon|trial [半径] / /tp x z / /tp x y z',
+          args: [['village', 'mansion', 'monument', 'stronghold', 'fortress', 'bastion', 'dungeon', 'trial']] },
         { cmd: '/time',       hint: '時刻変更: /time day|night|noon|dawn', args: [['day', 'night', 'noon', 'dawn']] },
         { cmd: '/gamemode',   hint: 'ゲームモード変更: /gamemode creative|survival', args: [['creative', 'survival']] },
         { cmd: '/gm',         hint: '/gamemode の省略形', args: [['creative', 'survival']] },
@@ -82561,6 +82783,25 @@ return { ACESFilmicToneMapping, AddEquation, AddOperation, AdditiveAnimationBlen
             }
             return;
           }
+          // /tp trial [半径] — 試練の間(2026-12)
+          if (parts[1] && parts[1].toLowerCase() === 'trial') {
+            if (currentDimension !== 'overworld') { addChatMessage('オーバーワールドでのみ使用可能です', '#ff5555'); return; }
+            const searchRad = parseInt(parts[2]) || 100;
+            const pcx = chunkCoord(Math.floor(player.pos.x)), pcz = chunkCoord(Math.floor(player.pos.z));
+            let found = null, bestDist = Infinity;
+            for (let dz = -searchRad; dz <= searchRad; dz++) for (let dx = -searchRad; dx <= searchRad; dx++) {
+              const d2 = dx * dx + dz * dz; if (d2 >= bestDist) continue;
+              if (canPlaceTrialChamberAt(pcx + dx, pcz + dz)) { bestDist = d2; found = { cx: pcx + dx, cz: pcz + dz }; }
+            }
+            if (found) {
+              const c = trialChamberCenter(found.cx, found.cz);
+              player.pos.set(c.x + 0.5, c.y + 1, c.z + 6.5); player.vel.set(0, 0, 0);
+              lastRegionCenterRx = NaN; lastRegionCenterRz = NaN; try { requestChunkRebuild(); } catch (e) { }
+              addChatMessage('試練の間へTPしました: ' + c.x + ', ' + (c.y + 1) + ', ' + c.z, '#55ff55');
+            } else { addChatMessage('試練の間が見つかりませんでした (半径を広げてみてください)', '#ff5555'); }
+            return;
+          }
+
           // /tp mansion [半径] — 森の洋館
           if (parts[1] && parts[1].toLowerCase() === 'mansion') {
             if (currentDimension !== 'overworld') { addChatMessage('オーバーワールドでのみ使用可能です', '#ff5555'); return; }
